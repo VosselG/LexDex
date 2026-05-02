@@ -35,6 +35,7 @@ const State = {
     lastResult: null,
     isLibraryOpen: false,
     isHelpOpen: false,
+    isStartGateOpen: false,
     library: {},
 
     firstTryCount: 0,
@@ -215,6 +216,7 @@ const UI = {
         helpBtn: document.getElementById("help-btn"),
         soundToggleBtn: document.getElementById("sound-toggle-btn"),
         soundToggleIcon: document.getElementById("sound-toggle-icon"),
+        startOverlay: document.getElementById("start-overlay"),
         rarityDisplay: document.getElementById("rarity-display"),
         
         enlargedOverlay: document.getElementById("enlarged-card-overlay"),
@@ -407,6 +409,20 @@ const UI = {
         }
     },
 
+    showStartGate() {
+        State.isStartGateOpen = true;
+        if (this.elements.startOverlay) {
+            this.elements.startOverlay.style.display = "flex";
+        }
+    },
+
+    hideStartGate() {
+        State.isStartGateOpen = false;
+        if (this.elements.startOverlay) {
+            this.elements.startOverlay.style.display = "none";
+        }
+    },
+
     updateSoundToggle(isMuted) {
         if (!this.elements.soundToggleBtn || !this.elements.soundToggleIcon) return;
 
@@ -514,6 +530,12 @@ const App = {
         UI.updateSoundToggle(this.isMuted);
     },
 
+    beginSession() {
+        if (!State.isStartGateOpen) return;
+        UI.hideStartGate();
+        this.unlockAudio();
+    },
+
     unlockAudio() {
         if (this.audioUnlocked) return;
 
@@ -600,7 +622,12 @@ const App = {
                 UI.elements.soundToggleBtn.onclick = () => this.toggleMute();
             }
 
-            this.startNewRoom(true); 
+            if (UI.elements.startOverlay) {
+                UI.elements.startOverlay.onclick = () => this.beginSession();
+            }
+
+            this.startNewRoom(true);
+            UI.showStartGate();
         }, 800);
     },
 
@@ -664,6 +691,8 @@ const App = {
     },
 
     handleInput(e) {
+        if (State.isStartGateOpen) return;
+
         this.unlockAudio();
 
         if (e.key === "Escape") {

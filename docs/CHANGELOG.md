@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.7.13] - Stronger Start Overlay Blur
+### Changed
+- **Startup Gate Visual Depth:** Increased blur and dimming on the `Click to begin` overlay to further obscure gameplay background before session start.
+
+## [v0.7.12] - Click-To-Begin Start Gate
+### Added
+- **Startup Blur Gate:** After loading completes, LexDex now shows a centered `Click to begin` overlay with blurred background.
+- **One-Click Session Start:** Clicking the overlay dismisses the gate and starts interactive gameplay.
+
+### Changed
+- **Audio Unlock Timing:** Start interaction now provides a clean first-click point that reliably unlocks audio context for subsequent cues.
+
 ## [v0.7.11] - LexDex Overlay Close Behavior
 ### Added
 - **Outside-Click Close:** The LexDex library now closes when users click outside the modal panel.

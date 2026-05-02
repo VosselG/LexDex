@@ -375,6 +375,27 @@ body, html {
     animation: pulse 2s infinite;
 }
 
+#start-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 90;
+    cursor: pointer;
+    animation: fadeIn 0.2s ease-out;
+}
+#start-overlay-text {
+    color: #ffffff;
+    font-size: 1.6rem;
+    letter-spacing: 0.12rem;
+    text-transform: uppercase;
+    opacity: 0.95;
+    user-select: none;
+}
+
 #header {
     position: absolute;
     top: 2rem;
