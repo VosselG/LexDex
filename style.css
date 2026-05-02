@@ -117,7 +117,7 @@ body, html {
     animation: fadeIn 0.2s ease-out;
 }
 #library-modal h2 { margin-top: 0; font-size: 2.5rem; letter-spacing: 0.2rem; color: var(--success-color); text-align: center; text-shadow: 0 0 10px rgba(255, 215, 0, 0.3); }
-#library-list { flex-grow: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 1rem; align-content: start; margin-top: 2rem;}
+#library-list { flex-grow: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 1.5rem; align-content: start; margin-top: 2rem;}
 
 .library-card {
     display: flex;
@@ -238,6 +238,13 @@ body, html {
 }
 .library-instruction { text-align: center; margin-top: 2rem; opacity: 0.5; font-size: 0.9rem; }
 
+/* HUD Rarity Coloring */
+#rarity-display.hud-rarity-1 { color: #ffffff; } /* Common */
+#rarity-display.hud-rarity-2 { color: #4caf50; } /* Uncommon */
+#rarity-display.hud-rarity-3 { color: #2196f3; } /* Rare */
+#rarity-display.hud-rarity-4 { color: #9c27b0; } /* Epic */
+#rarity-display.hud-rarity-5 { color: #FFD700; } /* Legendary */
+
 #hud {
     position: fixed;
     bottom: 2.5rem;
@@ -305,6 +312,22 @@ body, html {
 @keyframes pulse {
     0%, 100% { opacity: 0.3; }
     50% { opacity: 0.8; }
+}
+
+#loading-screen {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-color: var(--bg-color);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+}
+#loading-text {
+    font-size: 2rem;
+    letter-spacing: 0.2rem;
+    color: var(--correct-color);
+    animation: pulse 2s infinite;
 }
 
 #header {

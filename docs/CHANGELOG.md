@@ -2,6 +2,39 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.6.1] - Dynamic Rarity HUD Coloring
+### Added
+- **Reactive Rarity Display:** The rarity text and star ratings in the game HUD now dynamically change color to match the word's rarity tier (e.g., Legendary appears Gold, Epic appears Purple).
+- **Glow Effects:** High-tier rarities (Epic and Legendary) now feature a subtle glowing text-shadow in the HUD to highlight their importance during a run.
+- **Enhanced Legibility:** Optimized the "Common" rarity color to ensure it remains clearly visible against the black background at all opacity levels.
+
+## [v0.6.0] - Massive Lexicon Expansion (Step 1)
+### Added
+- **Major Lexicon Expansion:** Increased the game's active vocabulary from ~40 words to 150 high-quality, hand-curated entries.
+- **Rarity Diversity:** Balanced the distribution of words across all 5 rarity tiers, including 15+ "Legendary" (10+ characters) boss challenges to collect.
+- **Alphabetical Database:** Overhauled the `data/dictionary.js` structure to be strictly alphabetized, making the external database significantly easier to manage and browse.
+### Changed
+- **Unified Formatting:** Standardized every definition to include part-of-speech tags and concise, Flavorful descriptions.
+
+## [v0.5.1] - Script Injection Database (Bulletproof)
+### Added
+- **Script Injection Architecture:** Transitioned from the `fetch()` API to a standard script-include system for the external dictionary. This bypasses 100% of browser security (CORS) and MIME-type restrictions, making the external word database compatible with both local file loading and any server environment.
+- **Loading Splash Screen:** Implemented an 800ms "Loading Lexicon..." splash screen during initialization to provide a smooth, professional game-entry experience.
+### Fixed
+- **Local Database Loading:** Resolved a common browser security block that prevented the game from reading local JSON files when opened directly from the desktop.
+
+## [v0.5.0] - External Dictionary Database
+### Added
+- **Asynchronous Data Loading:** The game dictionary has been moved to an external `data/dictionary.json` file. The game now fetches this database on startup, allowing for a much larger and more expandable word list.
+- **Loading State:** Introduced a minimalist "Loading Lexicon..." screen that displays while the dictionary is being fetched and parsed.
+- **Emergency Fallback:** Implemented a robust fallback system. If the external JSON fails to load (e.g., due to browser security restrictions on local files), the game automatically switches to a built-in emergency lexicon to ensure uninterrupted gameplay.
+### Changed
+- **Async Engine:** Overhauled the game initialization and engine picks to be fully asynchronous, preventing "undefined" word crashes during data retrieval.
+
+## [v0.4.6] - WPM Fairness: 2nd Key Start
+### Added
+- **Fairness Logic (Burst WPM):** To resolve volatility in 2-3 letter words, the game timer now starts on the **second** correct character typed instead of the first. This eliminates human reaction time from the WPM calculation, ensuring that short words are graded on typing speed rather than hand-eye coordination delay.
+
 ## [v0.4.5] - Centered Micro Cards
 ### Changed
 - **Minimalist Grid View:** Stripped all stats, headers, and explicit rarity stars from the "Micro Cards" displayed in the LexDex grid. 

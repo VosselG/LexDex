@@ -29,3 +29,18 @@ The game is built around two distinct ways to play: the primary **Roguelike Run*
 ### Tier 3: Advanced Infrastructure (Hardest)
 *   **Global Leaderboards:** Backend for the Daily Challenge and Roguelike depth rankings.
 *   **Cloud Sync:** Accounts to keep your "Perfected Library" across devices.
+
+## Lexicon Infrastructure Roadmap (Current Focus)
+
+### Step 1: Immediate Bulk Expansion
+*   **Goal:** Hand-curate ~150 high-quality, interesting words.
+*   **Distribution:** Ensure a balanced mix of all rarities (1-Star through 5-Star).
+*   **Quality:** Every entry must include its part of speech and a concise definition.
+
+### Step 2: External "Paster" Script
+*   **Goal:** Create a standalone helper script.
+*   **Utility:** This tool will allow the user to easily format and bulk-insert new words into `data/dictionary.js` without needing to manually edit JS syntax.
+
+### Step 3: Public API Integration
+*   **Goal:** Research and implement a live dictionary API connection.
+*   **Impact:** Moves the game from a fixed list to a potentially infinite vocabulary by fetching definitions for any word in real-time.

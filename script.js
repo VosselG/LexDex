@@ -1,26 +1,10 @@
 /**
- * LexDex - Trading Cards & Conditions Update
+ * LexDex - Script Injection Database Logic
  */
 
 // 1. Configuration
 const Config = {
-    dictionary: [
-        { word: "is", def: "Third person singular present of be." },
-        { word: "zen", def: "A state of focus or total togetherness." },
-        { word: "flow", def: "The action or fact of moving along in a steady, continuous stream." },
-        { word: "tempo", def: "The rate or speed of motion or activity; pace." },
-        { word: "rhythm", def: "A strong, regular, repeated pattern of movement or sound." },
-        { word: "strike", def: "Hit forcibly and deliberately." },
-        { word: "precise", def: "Marked by exactness and accuracy of expression or detail." },
-        { word: "balance", def: "An even distribution of weight enabling someone or something to remain upright and steady." },
-        { word: "velocity", def: "The speed of something in a given direction." },
-        { word: "momentum", def: "The quantity of motion of a moving body, measured as a product of its mass and velocity." },
-        { word: "ephemeral", def: "Lasting for a very short time." },
-        { word: "equilibrium", def: "A state in which opposing forces or influences are balanced." },
-        { word: "serendipity", def: "The occurrence and development of events by chance in a happy or beneficial way." },
-        { word: "luminescence", def: "The emission of light by a substance that has not been heated." },
-        { word: "quintessential", def: "Representing the most perfect or typical example of a quality or class." }
-    ],
+    dictionary: [],
     masteryLevels: {
         1: { min: 20, max: 30 },
         2: { min: 40, max: 50 },
@@ -103,7 +87,64 @@ const State = {
 
 // 3. Engine (Logic)
 const Engine = {
+    loadDictionary() {
+        if (window.LEXDEX_DATABASE && Array.isArray(window.LEXDEX_DATABASE)) {
+            console.log("LEXDEX: External database injected successfully.");
+            Config.dictionary = window.LEXDEX_DATABASE.map(item => ({ 
+                word: item.w, 
+                def: item.d 
+            }));
+        } else {
+            console.warn("LEXDEX: External database not found. Using internal fallback.");
+            Config.dictionary = [
+                { word: "is", def: "(v.) Third person singular present of be." },
+                { word: "zen", def: "(n.) A state of focus or total togetherness." },
+                { word: "flow", def: "(n.) The action or fact of moving along in a steady, continuous stream." },
+                { word: "tempo", def: "(n.) The rate or speed of motion or activity; pace." },
+                { word: "rhythm", def: "(n.) A strong, regular, repeated pattern of movement or sound." },
+                { word: "strike", def: "(v.) Hit forcibly and deliberately." },
+                { word: "precise", def: "(adj.) Marked by exactness and accuracy of expression or detail." },
+                { word: "balance", def: "(n.) An even distribution of weight enabling someone or something to remain upright and steady." },
+                { word: "velocity", def: "(n.) The speed of something in a given direction." },
+                { word: "momentum", def: "(n.) The quantity of motion of a moving body, measured as a product of its mass and velocity." },
+                { word: "ephemeral", def: "(adj.) Lasting for a very short time." },
+                { word: "equilibrium", def: "(n.) A state in which opposing forces or influences are balanced." },
+                { word: "serendipity", def: "(n.) The occurrence and development of events by chance in a happy or beneficial way." },
+                { word: "luminescence", def: "(n.) The emission of light by a substance that has not been heated." },
+                { word: "quintessential", def: "(adj.) Representing the most perfect or typical example of a quality or class." },
+                { word: "apex", def: "(n.) The top or highest part of something, especially one forming a point." },
+                { word: "zenith", def: "(n.) The time at which something is most powerful or successful." },
+                { word: "nadir", def: "(n.) The lowest point in the fortunes of a person or organization." },
+                { word: "peak", def: "(n.) The pointed top of a mountain; the highest point." },
+                { word: "crest", def: "(n.) The top of something, especially a mountain or hill." },
+                { word: "crown", def: "(n.) The highest part of something; a culmination." },
+                { word: "summit", def: "(n.) The highest point of a hill or mountain." },
+                { word: "vertex", def: "(n.) The highest point; the top or apex." },
+                { word: "focus", def: "(n.) The center of interest or activity." },
+                { word: "steady", def: "(adj.) Firmly placed or fixed; not subject to change." },
+                { word: "master", def: "(n.) A skilled practitioner of a particular art or activity." },
+                { word: "control", def: "(n.) The power to influence or direct people's behavior or the course of events." },
+                { word: "swift", def: "(adj.) Happening quickly or promptly." },
+                { word: "accurate", def: "(adj.) Correct in all details; exact." },
+                { word: "drift", def: "(v.) Be carried slowly by a current of air or water." },
+                { word: "surge", def: "(n.) A sudden powerful forward or upward movement." },
+                { word: "phase", def: "(n.) A distinct period or stage in a process of change." },
+                { word: "shift", def: "(v.) Move or cause to move from one place to another." },
+                { word: "glide", def: "(v.) Move with a smooth continuous motion." },
+                { word: "soar", def: "(v.) Fly or rise high in the air." },
+                { word: "glow", def: "(v.) Give out steady light without flame." },
+                { word: "hush", def: "(v.) Make someone be quiet or stop talking." },
+                { word: "pure", def: "(adj.) Not mixed or adulterated with any other substance or material." },
+                { word: "vivid", def: "(adj.) Producing powerful feelings or strong, clear images in the mind." },
+                { word: "grace", def: "(n.) Smoothness and elegance of movement." },
+                { word: "bloom", def: "(v.) Produce flowers; be in flower." },
+                { word: "pizza", def: "(n.) A delicious, cheesy Italian dish." }
+            ];
+        }
+    },
+
     getRandomWord() {
+        if (Config.dictionary.length === 0) return "loading";
         const idx = Math.floor(Math.random() * Config.dictionary.length);
         return Config.dictionary[idx].word;
     },
@@ -169,7 +210,16 @@ const UI = {
         rarityDisplay: document.getElementById("rarity-display"),
         
         enlargedOverlay: document.getElementById("enlarged-card-overlay"),
-        enlargedContainer: document.getElementById("enlarged-card-container")
+        enlargedContainer: document.getElementById("enlarged-card-container"),
+        loadingScreen: document.getElementById("loading-screen"),
+        header: document.getElementById("header")
+    },
+
+    showLoading(isLoading) {
+        if (this.elements.loadingScreen) {
+            this.elements.loadingScreen.style.display = isLoading ? "flex" : "none";
+            this.elements.header.style.display = isLoading ? "none" : "flex";
+        }
     },
 
     renderTyping() {
@@ -210,6 +260,10 @@ const UI = {
 
         const rarity = Engine.getWordRarity(State.word);
         this.elements.rarityDisplay.textContent = `${rarity.label} ${"★".repeat(rarity.stars)}`;
+        
+        // Update dynamic coloring
+        this.elements.rarityDisplay.className = ""; // Reset old classes
+        this.elements.rarityDisplay.classList.add(`hud-rarity-${rarity.stars}`);
     },
 
     showResult(status, wpm) {
@@ -321,8 +375,6 @@ const UI = {
             return;
         }
 
-        const isMode2 = State.currentMode === "mastery";
-
         words.forEach(w => {
             const rarity = Engine.getWordRarity(w);
             
@@ -348,25 +400,38 @@ const UI = {
 const App = {
     init() {
         State.loadLibrary();
-        window.addEventListener("keydown", (e) => this.handleInput(e));
         
-        const navBtns = document.querySelectorAll(".nav-btn");
-        navBtns.forEach(btn => {
-            btn.addEventListener("click", (e) => {
-                navBtns.forEach(b => b.classList.remove("active"));
-                e.target.classList.add("active");
-                e.target.blur();
-                this.setMode(e.target.dataset.mode);
+        // 1. Map data instantly
+        Engine.loadDictionary();
+        
+        // 2. Show splash screen
+        UI.showLoading(true);
+
+        // 3. Deliberate splash delay for polish
+        State.timeoutId = setTimeout(() => {
+            UI.showLoading(false);
+            
+            // 4. Attach listeners ONLY after loading
+            window.addEventListener("keydown", (e) => this.handleInput(e));
+            
+            const navBtns = document.querySelectorAll(".nav-btn");
+            navBtns.forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    navBtns.forEach(b => b.classList.remove("active"));
+                    e.target.classList.add("active");
+                    e.target.blur();
+                    this.setMode(e.target.dataset.mode);
+                });
             });
-        });
 
-        UI.elements.enlargedOverlay.onclick = (e) => {
-            if (e.target === UI.elements.enlargedOverlay) {
-                UI.hideEnlargedCard();
-            }
-        };
+            UI.elements.enlargedOverlay.onclick = (e) => {
+                if (e.target === UI.elements.enlargedOverlay) {
+                    UI.hideEnlargedCard();
+                }
+            };
 
-        this.startNewRoom(true); 
+            this.startNewRoom(true); 
+        }, 800);
     },
 
     setMode(modeName) {
@@ -466,16 +531,25 @@ const App = {
         // Ignore regular typing if on result screen or done
         if (State.isResultScreen || State.isComplete) return;
 
-        if (!State.startTime && e.key.length === 1) {
-            State.startTime = Date.now();
-            this.startPaceLoop();
-        }
-
         const newInput = Engine.validateKey(e.key);
         
         if (newInput === null) {
             UI.showFeedback("Miss", "error");
             return;
+        }
+
+        // Start timer on 2nd correct key (or 1st if word length is 1)
+        if (!State.startTime) {
+            const isFirstCorrect = newInput.length === 1;
+            const isSecondCorrect = newInput.length === 2;
+            
+            if (State.word.length === 1 && isFirstCorrect) {
+                State.startTime = Date.now();
+                this.startPaceLoop();
+            } else if (isSecondCorrect) {
+                State.startTime = Date.now();
+                this.startPaceLoop();
+            }
         }
         
         if (newInput.length > State.word.length) return;
