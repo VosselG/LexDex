@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LexDex</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,6 +14,14 @@
             <button class="nav-btn active" data-mode="endless">Survival</button>
             <button class="nav-btn" data-mode="mastery">Trials</button>
         </div>
+    </div>
+    <div id="utility-controls">
+        <button id="sound-toggle-btn" class="utility-btn" aria-label="Mute sound" title="Toggle Sound">
+            <span id="sound-toggle-icon" class="material-symbols-outlined">volume_up</span>
+        </button>
+        <button id="help-btn" class="utility-btn" aria-label="How to play" title="How To Play">
+            <span class="material-symbols-outlined">help</span>
+        </button>
     </div>
     <div id="loading-screen">
         <div id="loading-text">Loading Lexicon...</div>
@@ -36,11 +45,27 @@
         <span id="instruction-display">[TAB] LexDex</span>
     </div>
     <div id="library-modal" style="display: none;">
-        <h2 id="library-title">LexDex</h2>
-        <div id="library-list"></div>
-        <div class="library-instruction">Press ESC or TAB to close</div>
-        <div id="enlarged-card-overlay" style="display: none;">
-            <div id="enlarged-card-container"></div>
+        <div id="library-panel">
+            <div id="library-header">
+                <h2 id="library-title">LexDex</h2>
+                <div id="library-counter">Collected: 0/0</div>
+            </div>
+            <div id="library-list"></div>
+            <div class="library-instruction">Press ESC or TAB to close</div>
+            <div id="enlarged-card-overlay" style="display: none;">
+                <div id="enlarged-card-container"></div>
+            </div>
+        </div>
+    </div>
+    <div id="help-modal" style="display: none;">
+        <div id="help-card">
+            <h3>How LexDex Works</h3>
+            <p><strong>Goal:</strong> Type the shown word and land near the target WPM.</p>
+            <p><strong>Stars:</strong> More stars means a longer, rarer word.</p>
+            <p><strong>Conditions (Trials cards):</strong> Better first-try clears = better condition.</p>
+            <p><strong>Survival:</strong> Endless run, scaling difficulty, hearts matter.</p>
+            <p><strong>Trials:</strong> Beat 5 levels on a word to collect and improve it.</p>
+            <div class="help-instruction">Press ESC or click outside to close</div>
         </div>
     </div>
     <script src="src/data/dictionary.js"></script>

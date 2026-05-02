@@ -34,6 +34,7 @@ const State = {
     isResultScreen: false,
     lastResult: null,
     isLibraryOpen: false,
+    isHelpOpen: false,
     library: {},
 
     firstTryCount: 0,
@@ -190,6 +191,8 @@ const Engine = {
 
 // 4. UI (Renderer)
 const UI = {
+    activeScrambles: new Map(),
+
     elements: {
         typed: document.getElementById("typed-chars"),
         remaining: document.getElementById("remaining-chars"),
@@ -207,6 +210,11 @@ const UI = {
         libraryModal: document.getElementById("library-modal"),
         libraryList: document.getElementById("library-list"),
         libraryTitle: document.getElementById("library-title"),
+        libraryCounter: document.getElementById("library-counter"),
+        helpModal: document.getElementById("help-modal"),
+        helpBtn: document.getElementById("help-btn"),
+        soundToggleBtn: document.getElementById("sound-toggle-btn"),
+        soundToggleIcon: document.getElementById("sound-toggle-icon"),
         rarityDisplay: document.getElementById("rarity-display"),
         
         enlargedOverlay: document.getElementById("enlarged-card-overlay"),
@@ -338,13 +346,80 @@ const UI = {
             this.elements.libraryModal.style.display = "flex";
             this.renderLibrary();
         } else {
+            this.stopAllCardScrambles();
             this.elements.libraryModal.style.display = "none";
             this.hideEnlargedCard(); // Ensure overlay is hidden if modal closes
         }
     },
+
+    randomCrypticLabel(length = 7) {
+        const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        let output = "";
+        for (let i = 0; i < length; i++) {
+            output += alphabet[Math.floor(Math.random() * alphabet.length)];
+        }
+        return output;
+    },
+
+    startCardScramble(card) {
+        if (!card || this.activeScrambles.has(card)) return;
+
+        const wordEl = card.querySelector(".card-word");
+        if (!wordEl) return;
+
+        const intervalId = setInterval(() => {
+            wordEl.textContent = this.randomCrypticLabel(7);
+        }, 90);
+
+        this.activeScrambles.set(card, intervalId);
+    },
+
+    stopCardScramble(card) {
+        if (!card) return;
+
+        const intervalId = this.activeScrambles.get(card);
+        if (!intervalId) return;
+
+        clearInterval(intervalId);
+        this.activeScrambles.delete(card);
+    },
+
+    stopAllCardScrambles() {
+        this.activeScrambles.forEach((intervalId) => clearInterval(intervalId));
+        this.activeScrambles.clear();
+    },
+
+    showHelp() {
+        State.isHelpOpen = true;
+        this.elements.helpModal.style.display = "flex";
+    },
+
+    hideHelp() {
+        State.isHelpOpen = false;
+        this.elements.helpModal.style.display = "none";
+    },
+
+    toggleHelp() {
+        if (State.isHelpOpen) {
+            this.hideHelp();
+        } else {
+            this.showHelp();
+        }
+    },
+
+    updateSoundToggle(isMuted) {
+        if (!this.elements.soundToggleBtn || !this.elements.soundToggleIcon) return;
+
+        this.elements.soundToggleBtn.classList.toggle("muted", isMuted);
+        this.elements.soundToggleIcon.textContent = isMuted ? "volume_off" : "volume_up";
+        this.elements.soundToggleBtn.setAttribute("aria-label", isMuted ? "Enable sound" : "Mute sound");
+        this.elements.soundToggleBtn.setAttribute("title", isMuted ? "Enable Sound" : "Mute Sound");
+    },
     
     showEnlargedCard(w) {
         const data = State.library[w];
+        if (!data) return;
+
         const rarity = Engine.getWordRarity(w);
         const def = Engine.getWordDefinition(w);
         const isMode2 = State.currentMode === "mastery";
@@ -374,31 +449,49 @@ const UI = {
     },
 
     renderLibrary() {
-        const modeName = State.currentMode === "endless" ? "Mode 1" : "Mode 2";
+        this.stopAllCardScrambles();
+
+        const modeName = State.currentMode === "endless" ? "Survival" : "Trials";
         this.elements.libraryTitle.textContent = `LexDex: ${modeName}`;
         this.elements.libraryList.innerHTML = "";
-        const words = Object.keys(State.library).sort((a, b) => State.library[b].datePerfected - State.library[a].datePerfected);
+
+        const words = [...new Set(Config.dictionary.map((item) => item.word))]
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b));
+        const discoveredCount = words.reduce((count, w) => count + (State.library[w] ? 1 : 0), 0);
+
+        if (this.elements.libraryCounter) {
+            this.elements.libraryCounter.textContent = `Collected: ${discoveredCount}/${words.length}`;
+        }
         
         if (words.length === 0) {
-            this.elements.libraryList.innerHTML = "<p>No words perfected yet.</p>";
+            this.elements.libraryList.innerHTML = "<p>No words available.</p>";
             return;
         }
 
         words.forEach(w => {
             const rarity = Engine.getWordRarity(w);
+            const isDiscovered = !!State.library[w];
             
             const div = document.createElement('div');
-            div.className = `library-card mini-card rarity-${rarity.stars}`;
+            div.className = `library-card mini-card rarity-${rarity.stars}${isDiscovered ? "" : " undiscovered"}`;
             div.dataset.word = w;
+            div.dataset.discovered = isDiscovered ? "1" : "0";
             div.innerHTML = `
-                <div class="card-word">${w}</div>
+                <div class="card-word">${isDiscovered ? w : this.randomCrypticLabel(7)}</div>
             `;
             this.elements.libraryList.appendChild(div);
+        });
+
+        const undiscoveredCards = this.elements.libraryList.querySelectorAll(".mini-card.undiscovered");
+        undiscoveredCards.forEach((card) => {
+            card.onmouseenter = () => this.startCardScramble(card);
+            card.onmouseleave = () => this.stopCardScramble(card);
         });
         
         this.elements.libraryList.onclick = (e) => {
             const card = e.target.closest('.mini-card');
-            if (card) {
+            if (card && card.dataset.discovered === "1") {
                 this.showEnlargedCard(card.dataset.word);
             }
         };
@@ -408,6 +501,18 @@ const UI = {
 // 5. App Controller
 const App = {
     audioUnlocked: false,
+    isMuted: false,
+
+    loadSettings() {
+        this.isMuted = localStorage.getItem("lexdex_sound_muted") === "1";
+        UI.updateSoundToggle(this.isMuted);
+    },
+
+    toggleMute() {
+        this.isMuted = !this.isMuted;
+        localStorage.setItem("lexdex_sound_muted", this.isMuted ? "1" : "0");
+        UI.updateSoundToggle(this.isMuted);
+    },
 
     unlockAudio() {
         if (this.audioUnlocked) return;
@@ -426,6 +531,8 @@ const App = {
     },
 
     playAudioCue(cueMethod) {
+        if (this.isMuted) return;
+
         const audio = window.LexDexAudio;
         if (!audio || typeof audio[cueMethod] !== "function") return;
 
@@ -438,6 +545,7 @@ const App = {
 
     init() {
         State.loadLibrary();
+        this.loadSettings();
         
         // 1. Map data instantly
         Engine.loadDictionary();
@@ -467,6 +575,30 @@ const App = {
                     UI.hideEnlargedCard();
                 }
             };
+
+            if (UI.elements.libraryModal) {
+                UI.elements.libraryModal.onclick = (e) => {
+                    if (e.target === UI.elements.libraryModal && State.isLibraryOpen) {
+                        UI.toggleLibrary();
+                    }
+                };
+            }
+
+            if (UI.elements.helpBtn) {
+                UI.elements.helpBtn.onclick = () => UI.toggleHelp();
+            }
+
+            if (UI.elements.helpModal) {
+                UI.elements.helpModal.onclick = (e) => {
+                    if (e.target === UI.elements.helpModal) {
+                        UI.hideHelp();
+                    }
+                };
+            }
+
+            if (UI.elements.soundToggleBtn) {
+                UI.elements.soundToggleBtn.onclick = () => this.toggleMute();
+            }
 
             this.startNewRoom(true); 
         }, 800);
@@ -535,7 +667,9 @@ const App = {
         this.unlockAudio();
 
         if (e.key === "Escape") {
-            if (UI.elements.enlargedOverlay.style.display === "flex") {
+            if (State.isHelpOpen) {
+                UI.hideHelp();
+            } else if (UI.elements.enlargedOverlay.style.display === "flex") {
                 UI.hideEnlargedCard();
             } else if (State.isLibraryOpen) {
                 UI.toggleLibrary();
@@ -546,14 +680,16 @@ const App = {
         // Only allow Tab if we haven't started typing and not on result screen
         if (e.key === "Tab") {
             e.preventDefault();
+            if (State.isHelpOpen) return;
+
             if (State.userInput.length === 0 && !State.isResultScreen && !State.isComplete) {
                 UI.toggleLibrary();
             }
             return;
         }
 
-        // Block other inputs if library is open
-        if (State.isLibraryOpen) return;
+        // Block other inputs if help/library overlays are open
+        if (State.isLibraryOpen || State.isHelpOpen) return;
 
         // Handle enter/space for result screen navigation
         if (e.key === " " || e.key === "Enter") {
@@ -584,12 +720,12 @@ const App = {
             this.playAudioCue("playType");
         }
 
-        // Start timer on 2nd correct key (or 1st if word length is 1)
+        // Start timer on 1st key for very short words (1-2 chars), 2nd key otherwise.
         if (!State.startTime) {
             const isFirstCorrect = newInput.length === 1;
             const isSecondCorrect = newInput.length === 2;
             
-            if (State.word.length === 1 && isFirstCorrect) {
+            if (State.word.length <= 2 && isFirstCorrect) {
                 State.startTime = Date.now();
                 this.startPaceLoop();
             } else if (isSecondCorrect) {

@@ -102,22 +102,59 @@ body, html {
 #result-instruction { font-size: 1rem; opacity: 0.5; animation: pulse 2s infinite; }
 
 #library-modal {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background-color: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(4px);
+    z-index: 20;
+    animation: fadeIn 0.2s ease-out;
+}
+#library-panel {
     position: absolute;
-    top: 10%; bottom: 10%; left: 10%; right: 10%;
+    top: 10%;
+    right: 10%;
+    bottom: 10%;
+    left: 10%;
     background-color: rgba(17, 17, 17, 0.95);
     backdrop-filter: blur(10px);
     box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
     border: 1px solid var(--target-color);
-    border-radius: 12px;
+    border-radius: 0;
     padding: 3rem;
     display: flex;
     flex-direction: column;
-    z-index: 20;
     overflow-y: auto;
-    animation: fadeIn 0.2s ease-out;
 }
-#library-modal h2 { margin-top: 0; font-size: 2.5rem; letter-spacing: 0.2rem; color: var(--success-color); text-align: center; text-shadow: 0 0 10px rgba(255, 215, 0, 0.3); }
-#library-list { flex-grow: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 1.5rem; align-content: start; margin-top: 2rem;}
+#library-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+}
+#library-counter {
+    position: static;
+    margin: 0;
+    text-align: right;
+    font-size: 0.8rem;
+    letter-spacing: 0.06rem;
+    color: rgba(255, 255, 255, 0.5);
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+}
+#library-panel h2 { margin: 0; font-size: 2.5rem; letter-spacing: 0.2rem; color: var(--success-color); text-align: left; }
+#library-list {
+    flex-grow: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 1.5rem;
+    align-content: start;
+    margin-top: 0.75rem;
+}
 
 .library-card {
     display: flex;
@@ -129,7 +166,7 @@ body, html {
     margin: 0 auto;
     width: 100%;
     padding: 1.2rem;
-    border-radius: 12px;
+    border-radius: 6px;
     border: 1px solid rgba(255,255,255,0.2);
     box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     transition: transform 0.2s, box-shadow 0.2s;
@@ -153,6 +190,22 @@ body, html {
     word-break: break-word;
     hyphens: auto;
     line-height: 1.1;
+}
+.mini-card.undiscovered {
+    transform: rotate(180deg);
+    opacity: 0.5;
+    filter: grayscale(0.9);
+    cursor: default;
+}
+.mini-card.undiscovered:hover {
+    transform: rotate(180deg);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.mini-card.undiscovered .card-word {
+    transform: rotate(180deg);
+    font-size: 0.72rem;
+    color: #757575;
+    letter-spacing: 0.06rem;
 }
 
 .card-header {
@@ -336,6 +389,45 @@ body, html {
 #header:hover { opacity: 1; }
 #logo { font-size: 1.5rem; font-weight: bold; color: var(--correct-color); letter-spacing: 0.1rem; }
 #nav-bar { display: flex; gap: 1rem; }
+
+#utility-controls {
+    position: absolute;
+    top: 2rem;
+    right: 2rem;
+    display: flex;
+    gap: 0.65rem;
+    opacity: 0.45;
+    transition: opacity 0.3s;
+    z-index: 6;
+}
+#utility-controls:hover { opacity: 1; }
+.utility-btn {
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    border: none;
+    background: none;
+    color: var(--correct-color);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s, opacity 0.2s;
+    padding: 0.1rem;
+}
+.utility-btn:hover {
+    color: var(--correct-color);
+    transform: scale(1.08);
+}
+#sound-toggle-btn.muted {
+    color: rgba(255, 255, 255, 0.65);
+}
+.material-symbols-outlined {
+    font-size: 1.25rem;
+    line-height: 1;
+    user-select: none;
+}
+
 .nav-btn {
     background: transparent;
     border: 1px solid var(--target-color);
@@ -343,9 +435,45 @@ body, html {
     padding: 0.4rem 1rem;
     font-family: var(--font-family);
     font-size: 0.9rem;
-    border-radius: 4px;
     cursor: pointer;
     transition: all 0.2s;
 }
 .nav-btn:hover { color: var(--correct-color); border-color: var(--correct-color); }
 .nav-btn.active { color: var(--bg-color); background-color: var(--correct-color); border-color: var(--correct-color); }
+
+#help-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    animation: fadeIn 0.2s ease-out;
+}
+#help-card {
+    width: min(600px, 88vw);
+    background-color: rgba(17, 17, 17, 0.96);
+    border: 1px solid var(--target-color);
+    border-radius: 12px;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.75);
+    padding: 1.5rem 1.7rem;
+}
+#help-card h3 {
+    margin-top: 0;
+    margin-bottom: 1rem;
+    color: var(--success-color);
+    letter-spacing: 0.08rem;
+}
+#help-card p {
+    margin: 0.45rem 0;
+    color: #d9d9d9;
+    line-height: 1.35;
+    font-size: 0.95rem;
+}
+.help-instruction {
+    margin-top: 1rem;
+    font-size: 0.8rem;
+    color: #8a8a8a;
+}

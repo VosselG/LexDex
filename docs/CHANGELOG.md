@@ -2,6 +2,50 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.7.11] - LexDex Overlay Close Behavior
+### Added
+- **Outside-Click Close:** The LexDex library now closes when users click outside the modal panel.
+
+### Changed
+- **Blurred Gameplay Backdrop:** Opening LexDex now adds a subtle blur over the game background.
+- **Visual Preservation:** Restored the existing LexDex modal look while adding the new close interaction.
+
+## [v0.7.10] - Cryptic Undiscovered Cards
+### Changed
+- **Undiscovered Card Labels:** Replaced static `UNDISCOVERED` text with 7-letter cryptic strings.
+- **Hover Scramble Effect:** Undiscovered cards now randomize their 7-letter text continuously while hovered.
+- **CPU-Safe Behavior:** Scrambling is paused immediately when hover ends and fully stopped when LexDex closes, avoiding background loops during gameplay.
+
+## [v0.7.9] - Utility Icon Visual Cleanup
+### Changed
+- **Top-Right Icon Styling:** Updated help/sound icons to render in white so they remain visible while dimmed.
+- **Bare Icon Buttons:** Removed surrounding circular button chrome (borders/background/radius) so the only circle shown is the built-in help icon glyph.
+- **Muted Speaker Tone:** Kept muted state distinct using a softer white icon instead of a dark/gray tone.
+
+## [v0.7.8] - Help + Audio Controls
+### Added
+- **Top-Right Utility Buttons:** Added dim-on-idle control buttons for sound and help in the top-right corner.
+- **How-To Modal:** Added a centered help modal with concise guidance on core gameplay, star rarity, card conditions, and the two modes.
+- **Audio Toggle Control:** Added a speaker toggle button with icon state switching (`volume_up` / `volume_off`) and saved preference persistence.
+
+### Changed
+- **Input Gating for Overlays:** Keyboard typing input now pauses while the help modal is open, and `Escape` closes help first.
+
+## [v0.7.7] - Short-Word Fairness + LexDex Counter Polish
+### Changed
+- **2-Letter WPM Fairness:** Updated typing timer behavior so 1-2 letter words start timing on the first correct key (instead of the second), preventing near-zero-duration WPM spikes.
+- **LexDex Counter Presentation:** Moved the collection counter to align with the title row and card-grid left margin, changed format to `Collected: x/total`, and dimmed its visual prominence.
+- **Undiscovered Label Orientation:** Fixed `UNDISCOVERED` text orientation so placeholder labels are readable while cards remain flipped.
+
+## [v0.7.6] - Full LexDex Grid + Discovery Counter
+### Added
+- **Discovery Counter:** Added a top-left LexDex counter showing discovered cards versus total available cards for the active mode (for example, `3/165`).
+- **Undiscovered Card Placeholders:** The library now renders undiscovered words as flipped, non-clickable placeholder cards labeled `UNDISCOVERED`.
+
+### Changed
+- **Mode Naming in LexDex Modal:** Updated LexDex modal mode labels to match the renamed game modes (`Survival` and `Trials`).
+- **Full Alphabetical Card Grid:** LexDex now displays the full card set (not only discovered cards), sorted alphabetically, for both modes.
+
 ## [v0.7.5] - Failure Cue Retune
 ### Changed
 - **Failure Sound Pattern:** Reworked the failure cue into two same-frequency hits with a deliberate gap (`du ... dud`) instead of a descending sweep.

@@ -1,14 +1,16 @@
 # LexDex Feature Status
 
 ## Finished
-- Roguelike run engine with room progression, hearts, and permadeath (Mode 1).
-- Exact perfect-hit detection and gated collection flow.
-- Core HUD status system (room/level, target range, hearts, rarity).
-- Persistent LexDex library with `localStorage`.
-- 5-level mastery progression mode (Mode 2 in current app).
-- Rarity system with card gradient tiers and HUD rarity coloring.
-- Native procedural sound generation for miss, fail, success, and perfect outcomes.
-- Lexicon expansion Step 1 (bulk expanded dictionary with rarity spread).
+- Mode 1 run loop is implemented (`Survival`): room progression, hearts, and permadeath.
+- Gated collection is implemented: words are collected only on perfect hits.
+- Perfect-hit detection is implemented.
+- Native procedural sound generation is implemented (type, miss, fail, success, perfect).
+- Basic HUD is implemented (target/range, mode status, rarity feedback).
+- Word library persistence is implemented with `localStorage`.
+- Library card tracking is implemented (best WPM and Trials condition upgrades).
+- Mode 2 challenge flow is implemented (`Trials`): 5-level progression and collection logic.
+- Rarity system is implemented (star tiers, card gradients, HUD rarity coloring).
+- Lexicon expansion Step 1 is implemented (bulk expanded dictionary with rarity spread).
 
 ## To Do
 - Perks and upgrades during runs (e.g., "Second Chance", "Window Expansion").
