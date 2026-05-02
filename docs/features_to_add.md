@@ -1,46 +1,22 @@
-# Features Roadmap: LexDex (The Dual-Mode Update)
+# LexDex Feature Status
 
-The game is built around two distinct ways to play: the primary **Roguelike Run** and the secondary **Daily Challenge**.
+## Finished
+- Roguelike run engine with room progression, hearts, and permadeath (Mode 1).
+- Exact perfect-hit detection and gated collection flow.
+- Core HUD status system (room/level, target range, hearts, rarity).
+- Persistent LexDex library with `localStorage`.
+- 5-level mastery progression mode (Mode 2 in current app).
+- Rarity system with card gradient tiers and HUD rarity coloring.
+- Native procedural sound generation for miss, fail, success, and perfect outcomes.
+- Lexicon expansion Step 1 (bulk expanded dictionary with rarity spread).
 
-## Mode 1: The Roguelike Run (Main Progression)
-*   **The Run:** A room-by-room journey with permadeath.
-*   **Gated Collection:** Words are ONLY "Collected" into the permanent library if hit with a **Perfect WPM** (Dead on the target).
-*   **Perks & Upgrades:** Modular buffs discovered during the run (e.g., "Second Chance," "Window Expansion").
-*   **Word Library:** A persistent showcase of all "Perfected" words, each tracking its own "Earned High Score."
-
-## Mode 2: Daily Word Challenge (Global Event)
-*   **Synchronized Play:** Every player globally gets the same word and same WPM targets for 24 hours.
-*   **Daily Leaderboard:** Compete for the most "Perfect" hit or the closest accuracy on that specific day.
-*   **Rarity Boost:** Daily words have a higher chance of being Rare, Epic, or Legendary.
-
-## Implementation Tiers
-
-### Tier 1: Quick Wins (Easiest)
-*   **Perfect Hit Detection:** Logic to detect exact target WPM.
-*   **Native Sound Generation:** Procedural audio for Perfect/Success/Fail.
-*   **Basic HUD:** Displaying current target and "Perfect" status.
-
-### Tier 2: Systems & Progression (Medium)
-*   **The Run Engine:** Room progression, Lives/Permadeath, and RNG word spawning.
-*   **Daily Challenge Logic:** Date-based seed to ensure everyone gets the same word.
-*   **Library & Persistence:** `localStorage` for the Collected Library and Word High Scores.
-*   **Spicy Difficulty:** Easy (10 WPM), Hard (5 WPM), Extreme (2 WPM), Impossible (Perfect Only).
-
-### Tier 3: Advanced Infrastructure (Hardest)
-*   **Global Leaderboards:** Backend for the Daily Challenge and Roguelike depth rankings.
-*   **Cloud Sync:** Accounts to keep your "Perfected Library" across devices.
-
-## Lexicon Infrastructure Roadmap (Current Focus)
-
-### Step 1: Immediate Bulk Expansion
-*   **Goal:** Hand-curate ~150 high-quality, interesting words.
-*   **Distribution:** Ensure a balanced mix of all rarities (1-Star through 5-Star).
-*   **Quality:** Every entry must include its part of speech and a concise definition.
-
-### Step 2: External "Paster" Script
-*   **Goal:** Create a standalone helper script.
-*   **Utility:** This tool will allow the user to easily format and bulk-insert new words into `data/dictionary.js` without needing to manually edit JS syntax.
-
-### Step 3: Public API Integration
-*   **Goal:** Research and implement a live dictionary API connection.
-*   **Impact:** Moves the game from a fixed list to a potentially infinite vocabulary by fetching definitions for any word in real-time.
+## To Do
+- Perks and upgrades during runs (e.g., "Second Chance", "Window Expansion").
+- Daily Challenge mode with synchronized daily seed/targets.
+- Daily leaderboard for global comparison.
+- Daily rarity boost behavior for rare/epic/legendary weighting.
+- Difficulty preset system (Easy/Hard/Extreme/Impossible).
+- Lexicon Step 2: external paster helper for bulk word insertion.
+- Lexicon Step 3: live public dictionary API integration.
+- Global leaderboard backend infrastructure.
+- Cloud account sync for cross-device collection progress.

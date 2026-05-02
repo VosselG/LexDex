@@ -24,7 +24,7 @@ it means the work should follow this exact staged process:
 10. After implementation, do a dedicated refinement pass.
 11. Use that refinement pass to deliberately look for visual polish issues, spacing problems, awkward hierarchy, clunky copy, wrong emphasis, rough transitions, small UX friction, component styling mismatches, and any details that weaken the finished product even if the core implementation is correct.
 12. Keep the refinement pass tightly scoped to polish and fit-and-finish unless the user explicitly asks to reopen the structure.
-13. Keep explicit versioning and a changelog / change-tracking area as part of the work.
+13. Once the implementation and refinement passes are complete, explicitly bump the project version and document exactly what was implemented in the docs/CHANGELOG.md file.
 
 ## Original Prompt
 Below is the exact prompt pattern from the beginning of this chat that defines the protocol:
@@ -60,10 +60,9 @@ Use the phase protocol for this task.
 5- once approved, begin coding the whole thing.
 6- after the implementation is done, do a dedicated refinement pass focused on polish rather than re-architecting.
 7- use that refinement pass to catch visual imbalance, awkward spacing, weak copy tone, hierarchy issues, CTA emphasis problems, styling inconsistencies, small UX friction, and other finish-level problems that only become obvious after the build exists.
+8- once the implementation and refinement passes are complete, you must bump the project version and explicitly write a log of everything that was implemented in the docs/CHANGELOG.md file.
 
-This should be versioned from the start.
-
-Always keep a version you can bump along with an area where you keep track of the different things changed/implemented per version.
+Use Semantic Versioning (SemVer) from the start (e.g., v0.1.0).
 ```
 
 ## Operational Rules
@@ -71,6 +70,7 @@ Always keep a version you can bump along with an area where you keep track of th
 - Do not merge phase 1 and phase 2 into one approval step unless the user explicitly changes the protocol.
 - Each blueprint should be written to `agentic-blueprints/` as a Markdown file.
 - Do not write blueprint content directly in chat.
+- Do not output large blocks of implementation code in the chat window. Write code directly to the appropriate project files, and use the chat strictly for short status updates, reasoning, and confirming completion.
 - In chat, only provide a short status update, the blueprint file path in `agentic-blueprints/`, and a request for approval.
 - After each blueprint is written, perform a deliberate second-pass QA review before asking for approval.
 - The intent of this QA pass is to stress-test the blueprint, not just skim it.
@@ -98,7 +98,7 @@ Always keep a version you can bump along with an area where you keep track of th
   - small usability friction that only shows up once the real page exists
   - anything that makes the finished version feel less intentional than it should
 - Keep refinement changes scoped to polish, clarity, and fit-and-finish unless the user explicitly asks to reopen structure or content strategy.
-- Include versioning and change tracking in the work from the start.
+- Do not consider the job finished until the version has been bumped and the docs/CHANGELOG.md file has been updated. Use standard categorizations for the changelog (e.g., Added, Changed, Fixed, Removed).
 
 ## Expected Output Flow
 
@@ -126,3 +126,4 @@ Always keep a version you can bump along with an area where you keep track of th
   - customer-facing copy tone
   - component consistency
   - subtle UX friction
+- Final Action: Once refinement is complete, bump the project version and record all changes and implemented features in docs/CHANGELOG.md.

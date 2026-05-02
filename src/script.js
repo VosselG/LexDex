@@ -315,12 +315,21 @@ const UI = {
         }
     },
 
-    updatePacePulse(isPerfect) {
-        if (isPerfect) {
-            this.elements.wordDisplay.classList.add("perfect-pulse");
-        } else {
-            this.elements.wordDisplay.classList.remove("perfect-pulse");
+    updatePaceFeedback(closeness) {
+        const ratio = Math.max(0, Math.min(1, closeness || 0));
+        const green = Math.round(255 + (215 - 255) * ratio);
+        const blue = Math.round(255 + (0 - 255) * ratio);
+
+        this.elements.wordDisplay.style.color = `rgb(255, ${green}, ${blue})`;
+
+        if (ratio <= 0) {
+            this.elements.wordDisplay.style.textShadow = "none";
+            return;
         }
+
+        const blur = 2 + (ratio * 8);
+        const alpha = 0.12 + (ratio * 0.38);
+        this.elements.wordDisplay.style.textShadow = `0 0 ${blur.toFixed(2)}px rgba(255, 215, 0, ${alpha.toFixed(2)})`;
     },
 
     toggleLibrary() {
@@ -398,6 +407,35 @@ const UI = {
 
 // 5. App Controller
 const App = {
+    audioUnlocked: false,
+
+    unlockAudio() {
+        if (this.audioUnlocked) return;
+
+        const audio = window.LexDexAudio;
+        if (!audio || typeof audio.unlock !== "function") {
+            this.audioUnlocked = true;
+            return;
+        }
+
+        Promise.resolve(audio.unlock())
+            .then((unlocked) => {
+                if (unlocked) this.audioUnlocked = true;
+            })
+            .catch(() => {});
+    },
+
+    playAudioCue(cueMethod) {
+        const audio = window.LexDexAudio;
+        if (!audio || typeof audio[cueMethod] !== "function") return;
+
+        try {
+            audio[cueMethod]();
+        } catch (_err) {
+            // Keep gameplay flow resilient even if audio errors.
+        }
+    },
+
     init() {
         State.loadLibrary();
         
@@ -490,10 +528,12 @@ const App = {
         UI.renderTyping();
         UI.renderHUD();
         UI.elements.feedback.textContent = "";
-        UI.updatePacePulse(false);
+        UI.updatePaceFeedback(0);
     },
 
     handleInput(e) {
+        this.unlockAudio();
+
         if (e.key === "Escape") {
             if (UI.elements.enlargedOverlay.style.display === "flex") {
                 UI.hideEnlargedCard();
@@ -534,8 +574,14 @@ const App = {
         const newInput = Engine.validateKey(e.key);
         
         if (newInput === null) {
+            this.playAudioCue("playMiss");
             UI.showFeedback("Miss", "error");
             return;
+        }
+
+        const didAdvanceInput = newInput.length === State.userInput.length + 1;
+        if (didAdvanceInput) {
+            this.playAudioCue("playType");
         }
 
         // Start timer on 2nd correct key (or 1st if word length is 1)
@@ -574,11 +620,10 @@ const App = {
             if (elapsedMinutes > 0.01) {
                 const pace = (State.userInput.length / 5) / elapsedMinutes;
 
-                if (State.userInput.length >= 3) {
-                    const roundedPace = Math.round(pace);
-                    const isPerfectPace = roundedPace >= State.targetWPM - 1 && roundedPace <= State.targetWPM + 1;
-                    UI.updatePacePulse(isPerfectPace);
-                }
+                const feedbackRange = Math.max(12, State.successWindow * 3);
+                const distance = Math.abs(pace - State.targetWPM);
+                const closeness = 1 - Math.min(1, distance / feedbackRange);
+                UI.updatePaceFeedback(closeness);
             }
             
             State.animationFrameId = requestAnimationFrame(loop);
@@ -590,12 +635,13 @@ const App = {
         State.isComplete = true;
         State.lastResult = "FAILED";
         State.hasFailedCurrentLevel = true;
+        this.playAudioCue("playFailure");
         
         if (State.animationFrameId) {
             cancelAnimationFrame(State.animationFrameId);
             State.animationFrameId = null;
         }
-        UI.updatePacePulse(false);
+        UI.updatePaceFeedback(0);
         
         if (State.currentMode === "endless") {
             State.hearts--;
@@ -632,7 +678,7 @@ const App = {
             cancelAnimationFrame(State.animationFrameId);
             State.animationFrameId = null;
         }
-        UI.updatePacePulse(false);
+        UI.updatePaceFeedback(0);
         
         const duration = Date.now() - State.startTime;
         const wpm = Engine.calculateWPM(State.word.length, duration);
@@ -647,12 +693,14 @@ const App = {
                 State.library[State.word] = { datePerfected: Date.now(), bestWPM: finalWPM };
                 State.saveLibrary();
                 State.room++;
+                this.playAudioCue("playPerfect");
                 UI.showFeedback(`PERFECT! ${finalWPM} WPM (Collected)`, "perfect");
-                UI.updatePacePulse(true);
+                UI.updatePaceFeedback(1);
                 State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
             } else if (finalWPM >= minTarget && finalWPM <= maxTarget) {
                 State.lastResult = "SUCCESS";
                 State.room++;
+                this.playAudioCue("playSuccess");
                 UI.showFeedback(`Success! ${finalWPM} WPM`, "success");
                 UI.elements.wordDisplay.classList.add("success-flash");
                 State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
@@ -694,13 +742,15 @@ const App = {
                         State.saveLibrary();
                     }
                     
+                    this.playAudioCue("playPerfect");
                     UI.showFeedback(`LEVEL 5 CLEARED! ${finalWPM} WPM (Collected)`, "perfect");
-                    UI.updatePacePulse(true);
+                    UI.updatePaceFeedback(1);
                     
                     State.masteryLevel = 1;
                     State.timeoutId = setTimeout(() => this.startNewRoom(true), 1000);
                 } else {
                     State.masteryLevel++;
+                    this.playAudioCue("playSuccess");
                     UI.showFeedback(`Success! ${finalWPM} WPM`, "success");
                     UI.elements.wordDisplay.classList.add("success-flash");
                     State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);

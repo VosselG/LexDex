@@ -301,14 +301,6 @@ body, html {
     100% { color: var(--correct-color); transform: scale(1); }
 }
 
-.perfect-pulse {
-    animation: perfect-pulse 0.5s infinite alternate;
-}
-@keyframes perfect-pulse {
-    from { text-shadow: 0 0 5px var(--success-color), 0 0 10px var(--success-color); color: var(--success-color); }
-    to { text-shadow: 0 0 2px var(--success-color), 0 0 5px var(--success-color); color: #fff; }
-}
-
 @keyframes pulse {
     0%, 100% { opacity: 0.3; }
     50% { opacity: 0.8; }

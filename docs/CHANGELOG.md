@@ -2,6 +2,61 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.7.5] - Failure Cue Retune
+### Changed
+- **Failure Sound Pattern:** Reworked the failure cue into two same-frequency hits with a deliberate gap (`du ... dud`) instead of a descending sweep.
+- **Failure Tone Envelope:** Tightened the failure envelope for clearer, dash-like articulation.
+
+## [v0.7.4] - Continuous Pace Color Feedback
+### Changed
+- **Live Pace Guidance:** Replaced the old pulse-on-perfect pace indicator with continuous color feedback on the active word.
+- **Closeness Gradient:** The word now smoothly shifts from white toward gold as live WPM approaches the target WPM, providing stable real-time correction cues.
+- **Pulse Cleanup:** Removed unused pulse animation styles tied to the previous perfect-pace behavior.
+
+## [v0.7.3] - Noise-Based Typing Click
+### Added
+- **Noise Burst Support:** Added procedural noise-burst playback to the audio engine using buffer sources, filters, and cue envelopes.
+
+### Changed
+- **Type Cue Sound Design:** The typing click now uses a filtered noise burst (with optional tonal layer) for a more tactile/mechanical keypress feel.
+- **Per-Cue Pattern Flexibility:** Cue configs can now include `noiseBursts` in addition to `tones` and `sweeps`.
+
+## [v0.7.2] - Per-Cue Audio Envelopes
+### Changed
+- **Per-Sound Config Isolation:** Refactored procedural audio config so each cue (`type`, `miss`, `failure`, `success`, `perfect`) now has its own independent tuning block.
+- **Independent Controls Per Cue:** Each cue now supports separate `envelope`, `gain`, `cooldownMs`, and `waveform` settings.
+- **Pattern-Level Tuning:** Cue structures now support editable tone/sweep pattern arrays per sound, making each effect easier to shape without touching engine logic.
+
+## [v0.7.1] - Typing Click Audio
+### Added
+- **Per-Keystroke Typing FX:** Added a native procedural "click" cue that plays whenever typing input advances by one character.
+
+### Changed
+- **Audio Cue Expansion:** Extended the procedural audio module with a dedicated `playType()` path and independent tuning/cooldown settings for high-frequency keypress feedback.
+- **Input Hook Integration:** Wired typing click playback into `handleInput` with a guard that only triggers on actual character advancement (avoids noise from non-character key events).
+
+## [v0.7.0] - Procedural Audio + Source Refactor
+### Added
+- **Native Procedural Audio System:** Added a Web Audio based sound engine that generates built-in cues for `Miss`, `Failure`, `Success`, and `Perfect` outcomes without any external sound files.
+- **Dedicated Audio Module:** Added `src/audio.js` to isolate sound configuration and playback logic from gameplay logic.
+
+### Changed
+- **Source Structure Upgrade:** Created a new `src/` runtime folder and moved:
+  - `script.js` -> `src/script.js`
+  - `data/` -> `src/data/`
+- **Runtime Script Wiring:** Updated `index.html` script loading order to:
+  - `src/data/dictionary.js`
+  - `src/audio.js`
+  - `src/script.js`
+- **Gameplay Audio Integration:** Wired sound hooks directly into key gameplay branches:
+  - wrong key input (`Miss`)
+  - non-perfect success
+  - perfect completion / collection
+  - failures (`Too Slow`, `Too Fast`, and game-over path)
+
+### Docs
+- **Roadmap Status Split:** Reorganized `docs/features_to_add.md` into explicit `Finished` and `To Do` sections so completed work and remaining scope are clearly separated.
+
 ## [v0.6.1] - Dynamic Rarity HUD Coloring
 ### Added
 - **Reactive Rarity Display:** The rarity text and star ratings in the game HUD now dynamically change color to match the word's rarity tier (e.g., Legendary appears Gold, Epic appears Purple).
