@@ -13,6 +13,7 @@
 - Lexicon expansion Step 1 is implemented (bulk expanded dictionary with rarity spread).
 
 ## To Do
+- A timed mode, where if you get it in the range of the correct wpm, time gets added based on how long the word is.
 - Perks and upgrades during runs (e.g., "Second Chance", "Window Expansion").
 - Daily Challenge mode with synchronized daily seed/targets.
 - Daily leaderboard for global comparison.
