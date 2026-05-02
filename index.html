@@ -7,15 +7,38 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <div id="header">
+        <div id="logo">LexDex</div>
+        <div id="nav-bar">
+            <button class="nav-btn active" data-mode="endless">Mode 1</button>
+            <button class="nav-btn" data-mode="mastery">Mode 2</button>
+        </div>
+    </div>
     <div id="game-container">
         <div id="word-display">
             <span id="typed-chars"></span><span id="cursor"></span><span id="remaining-chars"></span>
         </div>
         <div id="feedback-display"></div>
+        <div id="result-screen" style="display: none;">
+            <div id="result-title">SUCCESS</div>
+            <div id="result-wpm">65 WPM</div>
+            <div id="result-instruction">Press Enter or Space to continue</div>
+        </div>
     </div>
     <div id="hud">
-        <span id="level-display">Level 1/5</span>
-        <span id="target-display">Target: 20-22 WPM</span>
+        <span id="room-display">Room 1</span>
+        <span id="hearts-display">❤️❤️❤️</span>
+        <span id="target-display">Target: 20 WPM (+/- 5)</span>
+        <span id="rarity-display"></span>
+        <span id="instruction-display">[TAB] LexDex</span>
+    </div>
+    <div id="library-modal" style="display: none;">
+        <h2 id="library-title">LexDex</h2>
+        <div id="library-list"></div>
+        <div class="library-instruction">Press ESC or TAB to close</div>
+        <div id="enlarged-card-overlay" style="display: none;">
+            <div id="enlarged-card-container"></div>
+        </div>
     </div>
     <script src="script.js"></script>
 </body>

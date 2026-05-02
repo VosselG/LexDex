@@ -1,11 +1,27 @@
 /**
- * LexDex - Scalable Logic Implementation
+ * LexDex - Trading Cards & Conditions Update
  */
 
 // 1. Configuration
 const Config = {
-    words: ["focus", "rhythm", "steady", "precise", "master", "velocity", "control", "balance"],
-    levels: {
+    dictionary: [
+        { word: "is", def: "Third person singular present of be." },
+        { word: "zen", def: "A state of focus or total togetherness." },
+        { word: "flow", def: "The action or fact of moving along in a steady, continuous stream." },
+        { word: "tempo", def: "The rate or speed of motion or activity; pace." },
+        { word: "rhythm", def: "A strong, regular, repeated pattern of movement or sound." },
+        { word: "strike", def: "Hit forcibly and deliberately." },
+        { word: "precise", def: "Marked by exactness and accuracy of expression or detail." },
+        { word: "balance", def: "An even distribution of weight enabling someone or something to remain upright and steady." },
+        { word: "velocity", def: "The speed of something in a given direction." },
+        { word: "momentum", def: "The quantity of motion of a moving body, measured as a product of its mass and velocity." },
+        { word: "ephemeral", def: "Lasting for a very short time." },
+        { word: "equilibrium", def: "A state in which opposing forces or influences are balanced." },
+        { word: "serendipity", def: "The occurrence and development of events by chance in a happy or beneficial way." },
+        { word: "luminescence", def: "The emission of light by a substance that has not been heated." },
+        { word: "quintessential", def: "Representing the most perfect or typical example of a quality or class." }
+    ],
+    masteryLevels: {
         1: { min: 20, max: 30 },
         2: { min: 40, max: 50 },
         3: { min: 60, max: 70 },
@@ -16,50 +32,118 @@ const Config = {
 
 // 2. State Management
 const State = {
-    wordIndex: 0,
-    level: 1,
+    currentMode: "endless",
+    timeoutId: null,
+    masteryLevel: 1,
+
+    room: 1,
+    hearts: 3,
+    targetWPM: 20,
+    successWindow: 5,
+    
+    word: "",
     userInput: "",
     startTime: null,
     isComplete: false,
+    animationFrameId: null,
     
-    resetInput() {
+    isResultScreen: false,
+    lastResult: null,
+    isLibraryOpen: false,
+    library: {},
+
+    firstTryCount: 0,
+    hasFailedCurrentLevel: false,
+
+    resetRun() {
+        this.room = 1;
+        this.hearts = 3;
+        this.targetWPM = 20;
+        this.successWindow = 5;
+    },
+
+    resetTyping() {
         this.userInput = "";
         this.startTime = null;
         this.isComplete = false;
+        if (this.animationFrameId) {
+            cancelAnimationFrame(this.animationFrameId);
+            this.animationFrameId = null;
+        }
     },
 
-    getCurrentWord() {
-        return Config.words[this.wordIndex];
+    loadLibrary() {
+        const key = `lexdex_library_${this.currentMode}`;
+        
+        if (this.currentMode === "endless" && !localStorage.getItem(key)) {
+            const legacy = localStorage.getItem('lexdex_library');
+            if (legacy) {
+                localStorage.setItem(key, legacy);
+                localStorage.removeItem('lexdex_library');
+            }
+        }
+
+        const saved = localStorage.getItem(key);
+        if (saved) {
+            try {
+                this.library = JSON.parse(saved);
+            } catch(e) {
+                this.library = {};
+            }
+        } else {
+            this.library = {};
+        }
     },
 
-    getTargetRange() {
-        return Config.levels[this.level];
+    saveLibrary() {
+        const key = `lexdex_library_${this.currentMode}`;
+        localStorage.setItem(key, JSON.stringify(this.library));
     }
 };
 
 // 3. Engine (Logic)
 const Engine = {
+    getRandomWord() {
+        const idx = Math.floor(Math.random() * Config.dictionary.length);
+        return Config.dictionary[idx].word;
+    },
+
+    getWordDefinition(wordString) {
+        const obj = Config.dictionary.find(item => item.word === wordString);
+        return obj ? obj.def : "Definition unknown.";
+    },
+
+    getWordRarity(wordString) {
+        const len = wordString.length;
+        if (len <= 3) return { stars: 1, label: "Common" };
+        if (len <= 5) return { stars: 2, label: "Uncommon" };
+        if (len <= 7) return { stars: 3, label: "Rare" };
+        if (len <= 9) return { stars: 4, label: "Epic" };
+        return { stars: 5, label: "Legendary" };
+    },
+
+    getConditionLabel(score) {
+        const labels = ["Poor", "Worn", "Good", "Excellent", "Near Mint", "Mint Condition"];
+        return labels[Math.min(5, Math.max(0, score))] || "Unknown";
+    },
+
+    scaleDifficulty() {
+        State.targetWPM += Math.floor(Math.random() * 4) + 2; // +2 to 5 WPM
+        State.successWindow = Math.max(1, 5 - Math.floor((State.room - 1) / 5));
+    },
+
     calculateWPM(charCount, timeMs) {
         if (timeMs === 0) return 0;
         const minutes = timeMs / 60000;
         const words = charCount / 5;
-        return Math.round((words / minutes) * 10) / 10;
+        return (words / minutes);
     },
 
-    validateKey(key, currentWord, userInput) {
-        // Only allow single characters
-        if (key.length !== 1) return userInput;
-
-        const expectedChar = currentWord[userInput.length];
-        if (key === expectedChar) {
-            return userInput + key;
-        }
-        
-        return null; // Indicate error
-    },
-
-    checkSuccess(wpm, range) {
-        return wpm >= range.min && wpm <= range.max;
+    validateKey(key) {
+        if (key.length !== 1) return State.userInput;
+        const expectedChar = State.word[State.userInput.length];
+        if (key === expectedChar) return State.userInput + key;
+        return null;
     }
 };
 
@@ -69,13 +153,27 @@ const UI = {
         typed: document.getElementById("typed-chars"),
         remaining: document.getElementById("remaining-chars"),
         feedback: document.getElementById("feedback-display"),
-        level: document.getElementById("level-display"),
+        room: document.getElementById("room-display"),
+        hearts: document.getElementById("hearts-display"),
         target: document.getElementById("target-display"),
-        wordDisplay: document.getElementById("word-display")
+        wordDisplay: document.getElementById("word-display"),
+        
+        gameContainer: document.getElementById("game-container"),
+        resultScreen: document.getElementById("result-screen"),
+        resultTitle: document.getElementById("result-title"),
+        resultWPM: document.getElementById("result-wpm"),
+        
+        libraryModal: document.getElementById("library-modal"),
+        libraryList: document.getElementById("library-list"),
+        libraryTitle: document.getElementById("library-title"),
+        rarityDisplay: document.getElementById("rarity-display"),
+        
+        enlargedOverlay: document.getElementById("enlarged-card-overlay"),
+        enlargedContainer: document.getElementById("enlarged-card-container")
     },
 
-    render() {
-        const word = State.getCurrentWord();
+    renderTyping() {
+        const word = State.word;
         const input = State.userInput;
         
         let typedHTML = "";
@@ -83,124 +181,463 @@ const UI = {
             const isCorrect = input[i] === word[i];
             typedHTML += `<span class="${isCorrect ? '' : 'char-error'}">${input[i]}</span>`;
         }
-        
         this.elements.typed.innerHTML = typedHTML;
         
-        // Block Cursor: Highlight the next character
         const cursorEl = document.getElementById("cursor");
         if (input.length < word.length) {
-            const nextChar = word[input.length];
-            const remaining = word.slice(input.length + 1);
-            cursorEl.textContent = nextChar;
+            cursorEl.textContent = word[input.length];
             cursorEl.style.display = "inline-flex";
-            this.elements.remaining.textContent = remaining;
+            this.elements.remaining.textContent = word.slice(input.length + 1);
         } else {
             cursorEl.textContent = "";
             cursorEl.style.display = "none";
             this.elements.remaining.textContent = "";
         }
-        
-        const range = State.getTargetRange();
-        this.elements.level.textContent = `Level ${State.level}/5`;
-        this.elements.target.textContent = `Target: ${range.min}-${range.max} WPM`;
     },
 
-    showFeedback(message, isSuccess, isError = false) {
-        if (message) this.elements.feedback.textContent = message;
+    renderHUD() {
+        if (State.currentMode === "endless") {
+            this.elements.hearts.style.display = "inline";
+            this.elements.room.textContent = `Room ${State.room}`;
+            this.elements.hearts.textContent = "❤️".repeat(State.hearts) || "💔";
+            this.elements.target.textContent = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
+        } else if (State.currentMode === "mastery") {
+            this.elements.hearts.style.display = "none";
+            this.elements.room.textContent = `Level ${State.masteryLevel}/5`;
+            const range = Config.masteryLevels[State.masteryLevel];
+            this.elements.target.textContent = `Target: ${range.min}-${range.max} WPM`;
+        }
+
+        const rarity = Engine.getWordRarity(State.word);
+        this.elements.rarityDisplay.textContent = `${rarity.label} ${"★".repeat(rarity.stars)}`;
+    },
+
+    showResult(status, wpm) {
+        this.elements.wordDisplay.style.display = "none";
+        this.elements.feedback.style.display = "none";
+        this.elements.resultScreen.style.display = "flex";
         
-        if (isSuccess) {
-            this.elements.wordDisplay.classList.add("success-flash");
-            setTimeout(() => this.elements.wordDisplay.classList.remove("success-flash"), 500);
+        this.elements.resultTitle.className = "";
+        
+        if (status === "PERFECT") {
+            this.elements.resultTitle.textContent = "PERFECT / COLLECTED";
+            this.elements.resultTitle.classList.add("perfect");
+        } else if (status === "SUCCESS") {
+            this.elements.resultTitle.textContent = "SUCCESS";
+            this.elements.resultTitle.classList.add("success");
+        } else if (status === "GAME OVER") {
+            this.elements.resultTitle.textContent = "GAME OVER";
+            this.elements.resultTitle.classList.add("failed");
         } else {
+            this.elements.resultTitle.textContent = "FAILED";
+            this.elements.resultTitle.classList.add("failed");
+        }
+        
+        this.elements.resultWPM.textContent = wpm !== null ? `${Math.round(wpm)} WPM` : "";
+    },
+
+    hideResult() {
+        this.elements.resultScreen.style.display = "none";
+        this.elements.wordDisplay.style.display = "flex";
+        this.elements.feedback.style.display = "block";
+    },
+
+    showFeedback(message, type) {
+        this.elements.feedback.textContent = message;
+        this.elements.feedback.className = ""; // Reset classes
+        
+        if (type === "error") {
+            this.elements.feedback.classList.add("feedback-error");
             this.elements.wordDisplay.classList.add("shake");
-            if (isError) {
-                const cursorEl = document.getElementById("cursor");
-                cursorEl.classList.add("cursor-error");
-                setTimeout(() => {
-                    cursorEl.classList.remove("cursor-error");
-                    this.elements.wordDisplay.classList.remove("shake");
-                }, 400);
-            } else {
-                setTimeout(() => this.elements.wordDisplay.classList.remove("shake"), 400);
-            }
+            document.getElementById("cursor").classList.add("cursor-error");
+            setTimeout(() => {
+                document.getElementById("cursor").classList.remove("cursor-error");
+                this.elements.wordDisplay.classList.remove("shake");
+            }, 400);
+        } else if (type === "success") {
+            this.elements.feedback.classList.add("feedback-success");
+        } else if (type === "perfect") {
+            this.elements.feedback.classList.add("feedback-perfect");
         }
     },
 
-    clearFeedback() {
-        this.elements.feedback.textContent = "";
+    updatePacePulse(isPerfect) {
+        if (isPerfect) {
+            this.elements.wordDisplay.classList.add("perfect-pulse");
+        } else {
+            this.elements.wordDisplay.classList.remove("perfect-pulse");
+        }
+    },
+
+    toggleLibrary() {
+        State.isLibraryOpen = !State.isLibraryOpen;
+        if (State.isLibraryOpen) {
+            this.elements.libraryModal.style.display = "flex";
+            this.renderLibrary();
+        } else {
+            this.elements.libraryModal.style.display = "none";
+            this.hideEnlargedCard(); // Ensure overlay is hidden if modal closes
+        }
+    },
+    
+    showEnlargedCard(w) {
+        const data = State.library[w];
+        const rarity = Engine.getWordRarity(w);
+        const def = Engine.getWordDefinition(w);
+        const isMode2 = State.currentMode === "mastery";
+        
+        let statHtml = isMode2 
+            ? `<div class="card-stat">Cond: <span>${Engine.getConditionLabel(data.condition || 0)}</span></div>`
+            : `<div class="card-stat">Best: <span>${data.bestWPM} WPM</span></div>`;
+    
+        this.elements.enlargedContainer.className = `library-card rarity-${rarity.stars}`;
+        
+        this.elements.enlargedContainer.innerHTML = `
+            <div class="card-header">
+                <div class="card-word">${w}</div>
+            </div>
+            <div class="card-def">${def}</div>
+            <div class="card-footer">
+                <div class="card-rarity">${rarity.label} <span class="stars">${"★".repeat(rarity.stars)}</span></div>
+                ${statHtml}
+            </div>
+        `;
+    
+        this.elements.enlargedOverlay.style.display = "flex";
+    },
+
+    hideEnlargedCard() {
+        this.elements.enlargedOverlay.style.display = "none";
+    },
+
+    renderLibrary() {
+        const modeName = State.currentMode === "endless" ? "Mode 1" : "Mode 2";
+        this.elements.libraryTitle.textContent = `LexDex: ${modeName}`;
+        this.elements.libraryList.innerHTML = "";
+        const words = Object.keys(State.library).sort((a, b) => State.library[b].datePerfected - State.library[a].datePerfected);
+        
+        if (words.length === 0) {
+            this.elements.libraryList.innerHTML = "<p>No words perfected yet.</p>";
+            return;
+        }
+
+        const isMode2 = State.currentMode === "mastery";
+
+        words.forEach(w => {
+            const rarity = Engine.getWordRarity(w);
+            
+            const div = document.createElement('div');
+            div.className = `library-card mini-card rarity-${rarity.stars}`;
+            div.dataset.word = w;
+            div.innerHTML = `
+                <div class="card-word">${w}</div>
+            `;
+            this.elements.libraryList.appendChild(div);
+        });
+        
+        this.elements.libraryList.onclick = (e) => {
+            const card = e.target.closest('.mini-card');
+            if (card) {
+                this.showEnlargedCard(card.dataset.word);
+            }
+        };
     }
 };
 
 // 5. App Controller
 const App = {
     init() {
+        State.loadLibrary();
         window.addEventListener("keydown", (e) => this.handleInput(e));
-        UI.render();
+        
+        const navBtns = document.querySelectorAll(".nav-btn");
+        navBtns.forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                navBtns.forEach(b => b.classList.remove("active"));
+                e.target.classList.add("active");
+                e.target.blur();
+                this.setMode(e.target.dataset.mode);
+            });
+        });
+
+        UI.elements.enlargedOverlay.onclick = (e) => {
+            if (e.target === UI.elements.enlargedOverlay) {
+                UI.hideEnlargedCard();
+            }
+        };
+
+        this.startNewRoom(true); 
+    },
+
+    setMode(modeName) {
+        if (State.timeoutId) {
+            clearTimeout(State.timeoutId);
+            State.timeoutId = null;
+        }
+        if (State.animationFrameId) {
+            cancelAnimationFrame(State.animationFrameId);
+            State.animationFrameId = null;
+        }
+
+        UI.elements.feedback.className = "";
+        UI.elements.wordDisplay.className = "";
+        
+        State.currentMode = modeName;
+        State.loadLibrary();
+        
+        if (modeName === "endless") {
+            State.resetRun();
+        } else if (modeName === "mastery") {
+            State.masteryLevel = 1;
+        }
+
+        this.startNewRoom(true);
+    },
+
+    startNewRoom(isNewRun = false) {
+        State.hasFailedCurrentLevel = false;
+
+        if (State.currentMode === "endless") {
+            State.firstTryCount = 0;
+            if (isNewRun) {
+                State.resetRun();
+                State.lastResult = null;
+                State.word = Engine.getRandomWord();
+            } else {
+                if (State.lastResult !== "FAILED") {
+                    Engine.scaleDifficulty();
+                }
+                State.word = Engine.getRandomWord();
+            }
+        } else if (State.currentMode === "mastery") {
+            if (isNewRun || State.masteryLevel === 1) {
+                State.firstTryCount = 0;
+                State.word = Engine.getRandomWord();
+            }
+        }
+        
+        State.resetTyping();
+        State.isResultScreen = false;
+        
+        UI.hideResult();
+        UI.elements.wordDisplay.className = "";
+        UI.elements.feedback.className = "";
+        UI.renderTyping();
+        UI.renderHUD();
+        UI.elements.feedback.textContent = "";
+        UI.updatePacePulse(false);
     },
 
     handleInput(e) {
-        if (State.isComplete) return;
-
-        const currentWord = State.getCurrentWord();
-        
-        // Start timer on first key
-        if (!State.startTime && e.key.length === 1) {
-            State.startTime = Date.now();
-            UI.clearFeedback();
+        if (e.key === "Escape") {
+            if (UI.elements.enlargedOverlay.style.display === "flex") {
+                UI.hideEnlargedCard();
+            } else if (State.isLibraryOpen) {
+                UI.toggleLibrary();
+            }
+            return;
         }
 
-        const newInput = Engine.validateKey(e.key, currentWord, State.userInput);
+        // Only allow Tab if we haven't started typing and not on result screen
+        if (e.key === "Tab") {
+            e.preventDefault();
+            if (State.userInput.length === 0 && !State.isResultScreen && !State.isComplete) {
+                UI.toggleLibrary();
+            }
+            return;
+        }
+
+        // Block other inputs if library is open
+        if (State.isLibraryOpen) return;
+
+        // Handle enter/space for result screen navigation
+        if (e.key === " " || e.key === "Enter") {
+            if (State.isResultScreen) {
+                e.preventDefault();
+                if (State.currentMode === "endless" && State.hearts <= 0) {
+                    this.startNewRoom(true);
+                } else {
+                    this.startNewRoom(false);
+                }
+            }
+            return;
+        }
+
+        // Ignore regular typing if on result screen or done
+        if (State.isResultScreen || State.isComplete) return;
+
+        if (!State.startTime && e.key.length === 1) {
+            State.startTime = Date.now();
+            this.startPaceLoop();
+        }
+
+        const newInput = Engine.validateKey(e.key);
         
         if (newInput === null) {
-            UI.showFeedback("", false, true); // Shake and red cursor
+            UI.showFeedback("Miss", "error");
             return;
         }
         
-        // Prevent typing beyond word length
-        if (newInput.length > currentWord.length) return;
+        if (newInput.length > State.word.length) return;
         
         State.userInput = newInput;
-        UI.render();
+        UI.renderTyping();
 
-        // Check completion
-        if (State.userInput === currentWord) {
-            this.completeSession();
+        if (State.userInput === State.word) {
+            this.handleCompletion();
         }
     },
 
-    completeSession() {
-        State.isComplete = true;
-        const endTime = Date.now();
-        const duration = endTime - State.startTime;
-        const wpm = Engine.calculateWPM(State.getCurrentWord().length, duration);
-        const range = State.getTargetRange();
+    startPaceLoop() {
+        if (State.currentMode === "mastery") return;
 
-        if (Engine.checkSuccess(wpm, range)) {
-            UI.showFeedback(`Success! ${wpm} WPM`, true);
-            this.advance();
+        const loop = () => {
+            if (State.isComplete) return;
+
+            const elapsedMs = Date.now() - State.startTime;
+            const elapsedMinutes = elapsedMs / 60000;
+            
+            if (elapsedMinutes > 0.01) {
+                const pace = (State.userInput.length / 5) / elapsedMinutes;
+
+                if (State.userInput.length >= 3) {
+                    const roundedPace = Math.round(pace);
+                    const isPerfectPace = roundedPace >= State.targetWPM - 1 && roundedPace <= State.targetWPM + 1;
+                    UI.updatePacePulse(isPerfectPace);
+                }
+            }
+            
+            State.animationFrameId = requestAnimationFrame(loop);
+        };
+        State.animationFrameId = requestAnimationFrame(loop);
+    },
+
+    triggerFailure(wpm, reason) {
+        State.isComplete = true;
+        State.lastResult = "FAILED";
+        State.hasFailedCurrentLevel = true;
+        
+        if (State.animationFrameId) {
+            cancelAnimationFrame(State.animationFrameId);
+            State.animationFrameId = null;
+        }
+        UI.updatePacePulse(false);
+        
+        if (State.currentMode === "endless") {
+            State.hearts--;
+            UI.renderHUD();
+            
+            if (State.hearts <= 0) {
+                State.isResultScreen = true;
+                UI.showResult("GAME OVER", wpm);
+            } else {
+                UI.showFeedback(reason ? reason : "Failed", "error");
+                State.timeoutId = setTimeout(() => {
+                    State.resetTyping();
+                    UI.elements.feedback.textContent = "";
+                    UI.elements.feedback.className = "";
+                    UI.renderTyping();
+                }, 1000);
+            }
         } else {
-            const error = wpm < range.min ? "Too Slow" : "Too Fast";
-            UI.showFeedback(`${error}: ${wpm} WPM`, false);
-            setTimeout(() => {
-                State.resetInput();
-                UI.render();
+            // Mastery Mode handles failures safely without Game Over
+            UI.renderHUD();
+            UI.showFeedback(reason ? reason : "Failed", "error");
+            State.timeoutId = setTimeout(() => {
+                State.resetTyping();
+                UI.elements.feedback.textContent = "";
+                UI.elements.feedback.className = "";
+                UI.renderTyping();
             }, 1000);
         }
     },
 
-    advance() {
-        setTimeout(() => {
-            if (State.level < 5) {
-                State.level++;
+    handleCompletion() {
+        State.isComplete = true;
+        if (State.animationFrameId) {
+            cancelAnimationFrame(State.animationFrameId);
+            State.animationFrameId = null;
+        }
+        UI.updatePacePulse(false);
+        
+        const duration = Date.now() - State.startTime;
+        const wpm = Engine.calculateWPM(State.word.length, duration);
+        const finalWPM = Math.round(wpm);
+        
+        if (State.currentMode === "endless") {
+            const minTarget = State.targetWPM - State.successWindow;
+            const maxTarget = State.targetWPM + State.successWindow;
+
+            if (finalWPM === State.targetWPM) {
+                State.lastResult = "SUCCESS";
+                State.library[State.word] = { datePerfected: Date.now(), bestWPM: finalWPM };
+                State.saveLibrary();
+                State.room++;
+                UI.showFeedback(`PERFECT! ${finalWPM} WPM (Collected)`, "perfect");
+                UI.updatePacePulse(true);
+                State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
+            } else if (finalWPM >= minTarget && finalWPM <= maxTarget) {
+                State.lastResult = "SUCCESS";
+                State.room++;
+                UI.showFeedback(`Success! ${finalWPM} WPM`, "success");
+                UI.elements.wordDisplay.classList.add("success-flash");
+                State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
             } else {
-                State.level = 1;
-                State.wordIndex = (State.wordIndex + 1) % Config.words.length;
+                this.triggerFailure(finalWPM, finalWPM < minTarget ? "Too Slow" : "Too Fast");
             }
-            State.resetInput();
-            UI.render();
-        }, 1000);
+        } else if (State.currentMode === "mastery") {
+            const range = Config.masteryLevels[State.masteryLevel];
+            
+            if (finalWPM >= range.min && finalWPM <= range.max) {
+                State.lastResult = "SUCCESS";
+                
+                if (!State.hasFailedCurrentLevel) {
+                    State.firstTryCount++;
+                }
+                
+                if (State.masteryLevel === 5) {
+                    const existingRecord = State.library[State.word];
+                    const newCondition = State.firstTryCount;
+                    
+                    let shouldSave = false;
+                    if (!existingRecord) {
+                        shouldSave = true;
+                    } else {
+                        const oldCondition = existingRecord.condition || 0;
+                        if (newCondition > oldCondition) {
+                            shouldSave = true;
+                        } else if (newCondition === oldCondition && finalWPM > existingRecord.bestWPM) {
+                            shouldSave = true;
+                        }
+                    }
+
+                    if (shouldSave) {
+                        State.library[State.word] = { 
+                            datePerfected: Date.now(), 
+                            bestWPM: finalWPM,
+                            condition: newCondition 
+                        };
+                        State.saveLibrary();
+                    }
+                    
+                    UI.showFeedback(`LEVEL 5 CLEARED! ${finalWPM} WPM (Collected)`, "perfect");
+                    UI.updatePacePulse(true);
+                    
+                    State.masteryLevel = 1;
+                    State.timeoutId = setTimeout(() => this.startNewRoom(true), 1000);
+                } else {
+                    State.masteryLevel++;
+                    UI.showFeedback(`Success! ${finalWPM} WPM`, "success");
+                    UI.elements.wordDisplay.classList.add("success-flash");
+                    State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
+                }
+            } else {
+                this.triggerFailure(finalWPM, finalWPM < range.min ? "Too Slow" : "Too Fast");
+            }
+        }
+        
+        UI.renderHUD();
     }
 };
 
-// Start the app
 App.init();
