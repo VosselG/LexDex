@@ -42,7 +42,7 @@
         <span id="hearts-display">❤️❤️❤️</span>
         <span id="target-display">Target: 20 WPM (+/- 5)</span>
         <span id="rarity-display"></span>
-        <span id="instruction-display">[TAB] LexDex</span>
+        <button id="instruction-display" onclick="UI.toggleLibrary()" title="Open LexDex Library">[TAB] LexDex</button>
     </div>
     <div id="library-modal" style="display: none;">
         <div id="library-panel">
@@ -70,6 +70,17 @@
     </div>
     <div id="start-overlay" style="display: none;">
         <div id="start-overlay-text">Click to begin</div>
+    </div>
+    <div id="social-links">
+        <a id="x-link" class="social-btn" href="https://x.com/vossel" target="_blank" rel="noopener noreferrer" aria-label="X" title="X">
+            <img src="src/assets/x-logo.svg" alt="X" width="24" height="24">
+        </a>
+        <a id="github-link" class="social-btn" href="https://github.com/vosselg" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+            <img src="src/assets/github-logo.svg" alt="GitHub" width="24" height="24">
+        </a>
+        <a id="kofi-link" class="social-btn" href="https://ko-fi.com/vossel_" target="_blank" rel="noopener noreferrer" aria-label="Support me :)" title="Support me :)">
+            <img src="src/assets/vossel-logo.svg" alt="Ko-fi" width="24" height="24">
+        </a>
     </div>
     <script src="src/data/dictionary.js"></script>
     <script src="src/audio.js"></script>

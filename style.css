@@ -303,16 +303,11 @@ body, html {
     bottom: 2.5rem;
     display: flex;
     gap: 3rem;
-    opacity: 0.4;
-    transition: opacity 0.3s;
     font-size: 1rem;
     align-items: center;
     background: rgba(255,255,255,0.03);
     padding: 0.8rem 2rem;
     border-radius: 50px;
-}
-#hud:hover {
-    opacity: 1;
 }
 #hearts-display {
     color: var(--error-color);
@@ -320,11 +315,20 @@ body, html {
     font-size: 1.2rem;
 }
 #instruction-display {
-    color: var(--target-color);
+    color: var(--correct-color);
     font-size: 0.8rem;
-    border: 1px solid var(--target-color);
+    border: 0px;
     padding: 0.2rem 0.5rem;
     border-radius: 4px;
+    background: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: grid;
+    place-items: center;
+    vertical-align: top;
+}
+#instruction-display:hover {
+    background: var(--target-color);
 }
 
 /* Animations */
@@ -442,6 +446,36 @@ body, html {
 }
 #sound-toggle-btn.muted {
     color: rgba(255, 255, 255, 0.65);
+}
+#social-links {
+    position: absolute;
+    bottom: 2rem;
+    right: 2rem;
+    display: flex;
+    gap: 0.65rem;
+    opacity: 0.25;
+    transition: opacity 0.3s;
+    z-index: 6;
+}
+#social-links:hover { opacity: 1; }
+.social-btn {
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    border: none;
+    background: none;
+    color: var(--correct-color);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s, opacity 0.2s;
+    padding: 0.1rem;
+    text-decoration: none;
+}
+.social-btn:hover {
+    color: var(--correct-color);
+    transform: scale(1.08);
 }
 .material-symbols-outlined {
     font-size: 1.25rem;
