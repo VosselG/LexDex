@@ -51,7 +51,7 @@ LexDex now distinguishes these outcomes:
   - Cadence consistency check passed
   - Card is collected/upgraded
 
-- `Success! ... (Pace Break)`
+- `Success! ... (Uneven Pace)`
   - Exact target WPM hit
   - Cadence consistency check failed
   - You still pass, but do not get Perfect collect credit

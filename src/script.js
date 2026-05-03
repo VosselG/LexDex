@@ -967,7 +967,7 @@ const App = {
                 this.playAudioCue("playSuccess");
                 UI.showFeedback(
                     isExactTarget && !hasConsistentPace
-                        ? `Success! ${finalWPM} WPM (Pace Break)`
+                        ? `Success! ${finalWPM} WPM (Uneven Pace)`
                         : `Success! ${finalWPM} WPM`,
                     "success"
                 );

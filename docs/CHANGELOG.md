@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 ## [v0.7.15] - Project README
 ### Added
-- **Comprehensive Root README:** Added a full `README.md` covering gameplay modes, controls, outcomes (`Perfect`, `Success`, `Pace Break`, `Stalled`), LexDex library behavior, audio system, anti-exploit rules, project structure, and local run instructions.
+- **Comprehensive Root README:** Added a full `README.md` covering gameplay modes, controls, outcomes (`Perfect`, `Success`, `Uneven Pace`, `Stalled`), LexDex library behavior, audio system, anti-exploit rules, project structure, and local run instructions.
 
 ## [v0.7.14] - Anti-Stall Pace Integrity
 ### Added
@@ -16,7 +16,7 @@ All notable changes to this project will be documented in this file.
 - **Perfect Consistency Gate:** Exact-target finishes now require reasonable key cadence consistency to qualify as `PERFECT`.
 
 ### Changed
-- **Fair Success Downgrade:** If target WPM is exact but cadence is inconsistent, the run now awards a normal success (`Pace Break`) instead of a perfect collect.
+- **Fair Success Downgrade:** If target WPM is exact but cadence is inconsistent, the run now awards a normal success (`Uneven Pace`) instead of a perfect collect.
 - **Timing Telemetry:** Added per-word key interval tracking and reset-safe cadence state for rhythm validation.
 - **Adaptive Stall Threshold:** Stall detection now scales using recent real typing cadence in addition to target pace, with later trigger timing and higher idle tolerance to reduce false `Stalled` fails during steady typing.
 
