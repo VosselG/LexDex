@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.7.16] - Enlarged Card Overlay Layer Fix
+### Fixed
+- **Scroll-Independent Enlarged Overlay:** Moved enlarged card overlay out of the scrollable library panel so it now layers over the LexDex modal itself instead of anchoring to the scrolled content area.
+
+## [v0.7.15] - Project README
+### Added
+- **Comprehensive Root README:** Added a full `README.md` covering gameplay modes, controls, outcomes (`Perfect`, `Success`, `Pace Break`, `Stalled`), LexDex library behavior, audio system, anti-exploit rules, project structure, and local run instructions.
+
+## [v0.7.14] - Anti-Stall Pace Integrity
+### Added
+- **Near-End Stall Protection:** In Survival mode, pausing too long near the end of a word now triggers a `Stalled` failure, preventing last-letter timing abuse.
+- **Perfect Consistency Gate:** Exact-target finishes now require reasonable key cadence consistency to qualify as `PERFECT`.
+
+### Changed
+- **Fair Success Downgrade:** If target WPM is exact but cadence is inconsistent, the run now awards a normal success (`Pace Break`) instead of a perfect collect.
+- **Timing Telemetry:** Added per-word key interval tracking and reset-safe cadence state for rhythm validation.
+- **Adaptive Stall Threshold:** Stall detection now scales using recent real typing cadence in addition to target pace, with later trigger timing and higher idle tolerance to reduce false `Stalled` fails during steady typing.
+
 ## [v0.7.13] - Stronger Start Overlay Blur
 ### Changed
 - **Startup Gate Visual Depth:** Increased blur and dimming on the `Click to begin` overlay to further obscure gameplay background before session start.

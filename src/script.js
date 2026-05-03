@@ -11,6 +11,17 @@ const Config = {
         3: { min: 60, max: 70 },
         4: { min: 80, max: 90 },
         5: { min: 100, max: 110 }
+    },
+    antiExploit: {
+        nearEndProgressThreshold: 0.8,
+        nearEndMinSamples: 2,
+        nearEndIdleTargetMultiplier: 1.8,
+        nearEndIdleCadenceMultiplier: 2.8,
+        nearEndMinIdleMs: 650,
+        nearEndMaxIdleMs: 1800,
+        perfectMinIntervals: 2,
+        perfectMaxAverageDeviation: 0.65,
+        perfectMaxIntervalMultiplier: 2.1
     }
 };
 
@@ -40,6 +51,8 @@ const State = {
 
     firstTryCount: 0,
     hasFailedCurrentLevel: false,
+    lastCorrectKeyAt: null,
+    keyIntervalsMs: [],
 
     resetRun() {
         this.room = 1;
@@ -52,6 +65,8 @@ const State = {
         this.userInput = "";
         this.startTime = null;
         this.isComplete = false;
+        this.lastCorrectKeyAt = null;
+        this.keyIntervalsMs = [];
         if (this.animationFrameId) {
             cancelAnimationFrame(this.animationFrameId);
             this.animationFrameId = null;
@@ -530,6 +545,78 @@ const App = {
         UI.updateSoundToggle(this.isMuted);
     },
 
+    getExpectedMsPerChar(targetWPM = State.targetWPM) {
+        if (!targetWPM || targetWPM <= 0) return 600;
+        return 60000 / (targetWPM * 5);
+    },
+
+    getRecentCadenceMs(sampleSize = 3) {
+        if (!State.keyIntervalsMs || State.keyIntervalsMs.length === 0) return null;
+        const count = Math.max(1, Math.min(sampleSize, State.keyIntervalsMs.length));
+        const recent = State.keyIntervalsMs.slice(-count);
+        return recent.reduce((sum, ms) => sum + ms, 0) / recent.length;
+    },
+
+    getNearEndIdleLimitMs() {
+        const cfg = Config.antiExploit;
+        const expected = this.getExpectedMsPerChar();
+        const recentCadence = this.getRecentCadenceMs(3);
+        const cadenceBased = recentCadence
+            ? recentCadence * cfg.nearEndIdleCadenceMultiplier
+            : 0;
+        const targetBased = expected * cfg.nearEndIdleTargetMultiplier;
+
+        return Math.max(
+            cfg.nearEndMinIdleMs,
+            Math.min(cfg.nearEndMaxIdleMs, Math.max(targetBased, cadenceBased))
+        );
+    },
+
+    shouldTriggerNearEndStall(nowMs) {
+        if (State.currentMode !== "endless") return false;
+        if (!State.startTime || State.isComplete) return false;
+        if (!State.lastCorrectKeyAt || State.userInput.length === 0) return false;
+        if (State.keyIntervalsMs.length < Config.antiExploit.nearEndMinSamples) return false;
+
+        const progress = State.userInput.length / State.word.length;
+        if (progress < Config.antiExploit.nearEndProgressThreshold) return false;
+
+        const idleGap = nowMs - State.lastCorrectKeyAt;
+        return idleGap > this.getNearEndIdleLimitMs();
+    },
+
+    recordCadenceSample(nowMs) {
+        if (!State.startTime) return;
+
+        if (State.lastCorrectKeyAt) {
+            const interval = nowMs - State.lastCorrectKeyAt;
+            if (Number.isFinite(interval) && interval > 0) {
+                State.keyIntervalsMs.push(interval);
+            }
+        }
+
+        State.lastCorrectKeyAt = nowMs;
+    },
+
+    passesPerfectConsistency() {
+        const cfg = Config.antiExploit;
+        const samples = State.keyIntervalsMs;
+
+        if (!samples || samples.length < cfg.perfectMinIntervals) return true;
+
+        const expected = this.getExpectedMsPerChar(State.targetWPM);
+        if (!Number.isFinite(expected) || expected <= 0) return true;
+
+        const averageDeviation = samples
+            .map((ms) => Math.abs(ms - expected) / expected)
+            .reduce((sum, value) => sum + value, 0) / samples.length;
+
+        const maxInterval = Math.max(...samples);
+
+        return averageDeviation <= cfg.perfectMaxAverageDeviation &&
+               maxInterval <= expected * cfg.perfectMaxIntervalMultiplier;
+    },
+
     beginSession() {
         if (!State.isStartGateOpen) return;
         UI.hideStartGate();
@@ -744,6 +831,12 @@ const App = {
             return;
         }
 
+        const nowMs = Date.now();
+        if (this.shouldTriggerNearEndStall(nowMs)) {
+            this.triggerFailure(null, "Stalled");
+            return;
+        }
+
         const didAdvanceInput = newInput.length === State.userInput.length + 1;
         if (didAdvanceInput) {
             this.playAudioCue("playType");
@@ -765,6 +858,10 @@ const App = {
         
         if (newInput.length > State.word.length) return;
         
+        if (didAdvanceInput) {
+            this.recordCadenceSample(nowMs);
+        }
+
         State.userInput = newInput;
         UI.renderTyping();
 
@@ -852,8 +949,10 @@ const App = {
         if (State.currentMode === "endless") {
             const minTarget = State.targetWPM - State.successWindow;
             const maxTarget = State.targetWPM + State.successWindow;
+            const isExactTarget = finalWPM === State.targetWPM;
+            const hasConsistentPace = this.passesPerfectConsistency();
 
-            if (finalWPM === State.targetWPM) {
+            if (isExactTarget && hasConsistentPace) {
                 State.lastResult = "SUCCESS";
                 State.library[State.word] = { datePerfected: Date.now(), bestWPM: finalWPM };
                 State.saveLibrary();
@@ -866,7 +965,12 @@ const App = {
                 State.lastResult = "SUCCESS";
                 State.room++;
                 this.playAudioCue("playSuccess");
-                UI.showFeedback(`Success! ${finalWPM} WPM`, "success");
+                UI.showFeedback(
+                    isExactTarget && !hasConsistentPace
+                        ? `Success! ${finalWPM} WPM (Pace Break)`
+                        : `Success! ${finalWPM} WPM`,
+                    "success"
+                );
                 UI.elements.wordDisplay.classList.add("success-flash");
                 State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
             } else {
