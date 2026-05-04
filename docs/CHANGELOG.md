@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.8.1] - High WPM Short Word Fix
+### Changed
+- **Short Word Scaling:** Adjusted WPM calculation for short words (3 letters or fewer) to count all letters when the target WPM is 70 or higher. This prevents the speed requirement for short words from becoming physically impossible at high WPM targets.
+
 ## [v0.8.0] - Marathon Mode
 ### Added
 - **Marathon Mode:** Added a new time-attack survival mode ("Marathon") where players race against a globally ticking countdown timer (starts at 60 seconds).
