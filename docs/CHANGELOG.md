@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.8.0] - Marathon Mode
+### Added
+- **Marathon Mode:** Added a new time-attack survival mode ("Marathon") where players race against a globally ticking countdown timer (starts at 60 seconds).
+- **Time Extension Mechanics:** Successfully hitting the WPM pocket adds time to the clock based on the word's length and the number of attempts it took to clear the word (1st attempt: length × 3s, 2nd: length × 2s, 3+: length × 1s).
+- **Live Timer UI:** Replaced the hearts display with a live `MM:SS` timer in the HUD during Marathon mode. The timer pulses red when under 10 seconds.
+- **Time Feedback Animations:** Added floating text animations (e.g., `+25s`) near the main feedback display to visually reinforce time rewards.
+- **Marathon Stats Screen:** The game over screen now displays the total "Words Cleared" and total "Time Survived" instead of just the final WPM.
+
+### Changed
+- **Pace Loop & Timer Integration:** The global timer runs independently via `requestAnimationFrame`, correctly pausing during modal overlays (LexDex/Help) and inter-word transition animations to prevent unfair time drain.
+
 ## [v0.7.16] - Enlarged Card Overlay Layer Fix
 ### Fixed
 - **Scroll-Independent Enlarged Overlay:** Moved enlarged card overlay out of the scrollable library panel so it now layers over the LexDex modal itself instead of anchoring to the scrolled content area.

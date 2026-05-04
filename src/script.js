@@ -54,6 +54,12 @@ const State = {
     lastCorrectKeyAt: null,
     keyIntervalsMs: [],
 
+    marathonEndTime: 0,
+    currentWordAttempts: 1,
+    wordsCleared: 0,
+    runStartMs: 0,
+    marathonLoopId: null,
+
     resetRun() {
         this.room = 1;
         this.hearts = 3;
@@ -222,6 +228,11 @@ const UI = {
         resultScreen: document.getElementById("result-screen"),
         resultTitle: document.getElementById("result-title"),
         resultWPM: document.getElementById("result-wpm"),
+        resultMarathonStats: document.getElementById("result-marathon-stats"),
+        resultWordsCleared: document.getElementById("result-words-cleared"),
+        resultTimeSurvived: document.getElementById("result-time-survived"),
+        timerDisplay: document.getElementById("timer-display"),
+        timeAddedFeedback: document.getElementById("time-added-feedback"),
         
         libraryModal: document.getElementById("library-modal"),
         libraryList: document.getElementById("library-list"),
@@ -273,14 +284,21 @@ const UI = {
     renderHUD() {
         if (State.currentMode === "endless") {
             this.elements.hearts.style.display = "inline";
+            this.elements.timerDisplay.style.display = "none";
             this.elements.room.textContent = `Room ${State.room}`;
             this.elements.hearts.textContent = "❤️".repeat(State.hearts) || "💔";
             this.elements.target.textContent = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
         } else if (State.currentMode === "mastery") {
             this.elements.hearts.style.display = "none";
+            this.elements.timerDisplay.style.display = "none";
             this.elements.room.textContent = `Level ${State.masteryLevel}/5`;
             const range = Config.masteryLevels[State.masteryLevel];
             this.elements.target.textContent = `Target: ${range.min}-${range.max} WPM`;
+        } else if (State.currentMode === "marathon") {
+            this.elements.hearts.style.display = "none";
+            this.elements.timerDisplay.style.display = "inline";
+            this.elements.room.textContent = `Cleared: ${State.wordsCleared}`;
+            this.elements.target.textContent = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
         }
 
         const rarity = Engine.getWordRarity(State.word);
@@ -289,6 +307,32 @@ const UI = {
         // Update dynamic coloring
         this.elements.rarityDisplay.className = ""; // Reset old classes
         this.elements.rarityDisplay.classList.add(`hud-rarity-${rarity.stars}`);
+    },
+
+    renderTimer(msRemaining) {
+        if (msRemaining < 0) msRemaining = 0;
+        const totalSeconds = Math.ceil(msRemaining / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        
+        const mm = minutes.toString().padStart(2, '0');
+        const ss = seconds.toString().padStart(2, '0');
+        this.elements.timerDisplay.textContent = `${mm}:${ss}`;
+
+        if (totalSeconds <= 10 && msRemaining > 0) {
+            this.elements.timerDisplay.classList.add("danger");
+        } else {
+            this.elements.timerDisplay.classList.remove("danger");
+        }
+    },
+
+    showTimeFeedback(secondsAdded) {
+        this.elements.timeAddedFeedback.textContent = `+${secondsAdded}s`;
+        this.elements.timeAddedFeedback.classList.remove("float-animation");
+        this.elements.timeAddedFeedback.style.display = "block";
+        // Trigger reflow to restart animation
+        void this.elements.timeAddedFeedback.offsetWidth;
+        this.elements.timeAddedFeedback.classList.add("float-animation");
     },
 
     showResult(status, wpm) {
@@ -312,13 +356,30 @@ const UI = {
             this.elements.resultTitle.classList.add("failed");
         }
         
+        this.elements.resultWPM.style.display = "block";
         this.elements.resultWPM.textContent = wpm !== null ? `${Math.round(wpm)} WPM` : "";
+
+        if (State.currentMode === "marathon" && status === "GAME OVER") {
+            this.elements.resultWPM.style.display = "none";
+            this.elements.resultMarathonStats.style.display = "block";
+            this.elements.resultWordsCleared.textContent = `Words Cleared: ${State.wordsCleared}`;
+            
+            const totalMs = Date.now() - State.runStartMs;
+            const totalSec = Math.floor(totalMs / 1000);
+            const mm = Math.floor(totalSec / 60).toString().padStart(2, '0');
+            const ss = (totalSec % 60).toString().padStart(2, '0');
+            this.elements.resultTimeSurvived.textContent = `Time Survived: ${mm}:${ss}`;
+        } else {
+            this.elements.resultMarathonStats.style.display = "none";
+        }
     },
 
     hideResult() {
         this.elements.resultScreen.style.display = "none";
         this.elements.wordDisplay.style.display = "flex";
         this.elements.feedback.style.display = "block";
+        this.elements.resultMarathonStats.style.display = "none";
+        this.elements.resultWPM.style.display = "block";
     },
 
     showFeedback(message, type) {
@@ -360,12 +421,14 @@ const UI = {
     toggleLibrary() {
         State.isLibraryOpen = !State.isLibraryOpen;
         if (State.isLibraryOpen) {
+            if (typeof App.pauseMarathonTimer === 'function') App.pauseMarathonTimer();
             this.elements.libraryModal.style.display = "flex";
             this.renderLibrary();
         } else {
             this.stopAllCardScrambles();
             this.elements.libraryModal.style.display = "none";
             this.hideEnlargedCard(); // Ensure overlay is hidden if modal closes
+            if (typeof App.resumeMarathonTimer === 'function') App.resumeMarathonTimer();
         }
     },
 
@@ -408,12 +471,14 @@ const UI = {
 
     showHelp() {
         State.isHelpOpen = true;
+        if (typeof App.pauseMarathonTimer === 'function') App.pauseMarathonTimer();
         this.elements.helpModal.style.display = "flex";
     },
 
     hideHelp() {
         State.isHelpOpen = false;
         this.elements.helpModal.style.display = "none";
+        if (typeof App.resumeMarathonTimer === 'function') App.resumeMarathonTimer();
     },
 
     toggleHelp() {
@@ -727,6 +792,10 @@ const App = {
             cancelAnimationFrame(State.animationFrameId);
             State.animationFrameId = null;
         }
+        if (State.marathonLoopId) {
+            cancelAnimationFrame(State.marathonLoopId);
+            State.marathonLoopId = null;
+        }
 
         UI.elements.feedback.className = "";
         UI.elements.wordDisplay.className = "";
@@ -734,8 +803,14 @@ const App = {
         State.currentMode = modeName;
         State.loadLibrary();
         
-        if (modeName === "endless") {
+        if (modeName === "endless" || modeName === "marathon") {
             State.resetRun();
+            if (modeName === "marathon") {
+                State.wordsCleared = 0;
+                State.currentWordAttempts = 1;
+                State.marathonEndTime = 0;
+                UI.renderTimer(60000);
+            }
         } else if (modeName === "mastery") {
             State.masteryLevel = 1;
         }
@@ -746,12 +821,18 @@ const App = {
     startNewRoom(isNewRun = false) {
         State.hasFailedCurrentLevel = false;
 
-        if (State.currentMode === "endless") {
+        if (State.currentMode === "endless" || State.currentMode === "marathon") {
             State.firstTryCount = 0;
             if (isNewRun) {
                 State.resetRun();
                 State.lastResult = null;
                 State.word = Engine.getRandomWord();
+                if (State.currentMode === "marathon") {
+                    State.wordsCleared = 0;
+                    State.currentWordAttempts = 1;
+                    State.marathonEndTime = 0;
+                    UI.renderTimer(60000);
+                }
             } else {
                 if (State.lastResult !== "FAILED") {
                     Engine.scaleDifficulty();
@@ -768,6 +849,10 @@ const App = {
         State.resetTyping();
         State.isResultScreen = false;
         
+        if (State.currentMode === "marathon" && State.marathonEndTime > 0) {
+            this.resumeMarathonTimer();
+        }
+
         UI.hideResult();
         UI.elements.wordDisplay.className = "";
         UI.elements.feedback.className = "";
@@ -842,7 +927,14 @@ const App = {
             this.playAudioCue("playType");
         }
 
-        // Start timer on 1st key for very short words (1-2 chars), 2nd key otherwise.
+        // Start Marathon timer on the VERY FIRST keystroke for immediate feedback
+        if (State.currentMode === "marathon" && !State.marathonEndTime && newInput.length === 1) {
+            State.runStartMs = Date.now();
+            State.marathonEndTime = Date.now() + 60000;
+            this.startMarathonLoop();
+        }
+
+        // Start pace timer on 1st key for very short words (1-2 chars), 2nd key otherwise.
         if (!State.startTime) {
             const isFirstCorrect = newInput.length === 1;
             const isSecondCorrect = newInput.length === 2;
@@ -893,6 +985,62 @@ const App = {
         State.animationFrameId = requestAnimationFrame(loop);
     },
 
+    startMarathonLoop() {
+        if (State.marathonLoopId) return;
+        const loop = () => {
+            if (State.isComplete || State.isLibraryOpen || State.isHelpOpen) {
+                State.marathonLoopId = requestAnimationFrame(loop);
+                return;
+            }
+
+            const timeLeftMs = State.marathonEndTime - Date.now();
+            
+            if (timeLeftMs <= 0) {
+                UI.renderTimer(0);
+                this.triggerMarathonGameOver();
+                return; // exit loop
+            }
+
+            UI.renderTimer(timeLeftMs);
+            State.marathonLoopId = requestAnimationFrame(loop);
+        };
+        State.marathonLoopId = requestAnimationFrame(loop);
+    },
+
+    pauseMarathonTimer() {
+        if (State.currentMode !== "marathon" || !State.marathonEndTime) return;
+        // Store remaining time instead of absolute end time
+        State.marathonRemainingTime = State.marathonEndTime - Date.now();
+    },
+
+    resumeMarathonTimer() {
+        if (State.currentMode !== "marathon") return;
+        if (State.marathonRemainingTime) {
+            State.marathonEndTime = Date.now() + State.marathonRemainingTime;
+            State.marathonRemainingTime = null;
+        }
+        if (!State.marathonLoopId && State.marathonEndTime > 0) {
+            this.startMarathonLoop();
+        }
+    },
+
+    triggerMarathonGameOver() {
+        State.isComplete = true;
+        State.lastResult = "FAILED";
+        if (State.animationFrameId) {
+            cancelAnimationFrame(State.animationFrameId);
+            State.animationFrameId = null;
+        }
+        if (State.marathonLoopId) {
+            cancelAnimationFrame(State.marathonLoopId);
+            State.marathonLoopId = null;
+        }
+        UI.updatePaceFeedback(0);
+        this.playAudioCue("playFailure");
+        State.isResultScreen = true;
+        UI.showResult("GAME OVER", null);
+    },
+
     triggerFailure(wpm, reason) {
         State.isComplete = true;
         State.lastResult = "FAILED";
@@ -921,6 +1069,16 @@ const App = {
                     UI.renderTyping();
                 }, 1000);
             }
+        } else if (State.currentMode === "marathon") {
+            State.currentWordAttempts++;
+            UI.renderHUD();
+            UI.showFeedback(reason ? reason : "Failed", "error");
+            State.timeoutId = setTimeout(() => {
+                State.resetTyping();
+                UI.elements.feedback.textContent = "";
+                UI.elements.feedback.className = "";
+                UI.renderTyping();
+            }, 1000);
         } else {
             // Mastery Mode handles failures safely without Game Over
             UI.renderHUD();
@@ -976,6 +1134,47 @@ const App = {
             } else {
                 this.triggerFailure(finalWPM, finalWPM < minTarget ? "Too Slow" : "Too Fast");
             }
+        } else if (State.currentMode === "marathon") {
+            const minTarget = State.targetWPM - State.successWindow;
+            const maxTarget = State.targetWPM + State.successWindow;
+            const isExactTarget = finalWPM === State.targetWPM;
+            const hasConsistentPace = this.passesPerfectConsistency();
+
+            if (isExactTarget && hasConsistentPace) {
+                State.lastResult = "SUCCESS";
+                State.library[State.word] = { datePerfected: Date.now(), bestWPM: finalWPM };
+                State.saveLibrary();
+                this.playAudioCue("playPerfect");
+                UI.showFeedback(`PERFECT! ${finalWPM} WPM (Collected)`, "perfect");
+                UI.updatePaceFeedback(1);
+            } else if (finalWPM >= minTarget && finalWPM <= maxTarget) {
+                State.lastResult = "SUCCESS";
+                this.playAudioCue("playSuccess");
+                UI.showFeedback(
+                    isExactTarget && !hasConsistentPace
+                        ? `Success! ${finalWPM} WPM (Uneven Pace)`
+                        : `Success! ${finalWPM} WPM`,
+                    "success"
+                );
+                UI.elements.wordDisplay.classList.add("success-flash");
+            } else {
+                this.triggerFailure(finalWPM, finalWPM < minTarget ? "Too Slow" : "Too Fast");
+                UI.renderHUD();
+                return;
+            }
+
+            // Success processing
+            this.pauseMarathonTimer();
+            State.wordsCleared++;
+            
+            const multiplier = State.currentWordAttempts === 1 ? 3 : (State.currentWordAttempts === 2 ? 2 : 1);
+            const timeAddedMs = State.word.length * multiplier * 1000;
+            State.marathonRemainingTime += timeAddedMs;
+            
+            UI.showTimeFeedback(Math.floor(timeAddedMs / 1000));
+            State.currentWordAttempts = 1;
+            
+            State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
         } else if (State.currentMode === "mastery") {
             const range = Config.masteryLevels[State.masteryLevel];
             

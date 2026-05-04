@@ -314,6 +314,42 @@ body, html {
     letter-spacing: 4px;
     font-size: 1.2rem;
 }
+#timer-display {
+    font-family: var(--font-family);
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: var(--correct-color);
+    letter-spacing: 0.1rem;
+    transition: color 0.3s;
+}
+#timer-display.danger {
+    color: var(--error-color);
+    animation: pulse-danger 1s infinite;
+}
+@keyframes pulse-danger {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.05); }
+}
+.time-feedback {
+    position: absolute;
+    top: -2rem;
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--success-color);
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+    pointer-events: none;
+    z-index: 10;
+}
+@keyframes float-up-fade {
+    0% { opacity: 0; transform: translateY(0) scale(0.8); }
+    15% { opacity: 1; transform: translateY(-10px) scale(1.1); }
+    80% { opacity: 1; transform: translateY(-30px) scale(1); }
+    100% { opacity: 0; transform: translateY(-40px) scale(0.9); }
+}
+.float-animation {
+    animation: float-up-fade 1s ease-out forwards;
+}
+
 #instruction-display {
     color: var(--correct-color);
     font-size: 0.8rem;

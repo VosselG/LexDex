@@ -13,6 +13,7 @@
         <div id="nav-bar">
             <button class="nav-btn active" data-mode="endless">Survival</button>
             <button class="nav-btn" data-mode="mastery">Trials</button>
+            <button class="nav-btn" data-mode="marathon">Marathon</button>
         </div>
     </div>
     <div id="utility-controls">
@@ -31,15 +32,21 @@
             <span id="typed-chars"></span><span id="cursor"></span><span id="remaining-chars"></span>
         </div>
         <div id="feedback-display"></div>
+        <div id="time-added-feedback" class="time-feedback" style="opacity: 0; display: none;"></div>
         <div id="result-screen" style="display: none;">
             <div id="result-title">SUCCESS</div>
             <div id="result-wpm">65 WPM</div>
+            <div id="result-marathon-stats" style="display: none; text-align: center; margin-bottom: 2rem;">
+                <div id="result-words-cleared" style="font-size: 1.5rem; margin-bottom: 0.5rem;">Words Cleared: 0</div>
+                <div id="result-time-survived" style="font-size: 1.5rem;">Time Survived: 00:00</div>
+            </div>
             <div id="result-instruction">Press Enter or Space to continue</div>
         </div>
     </div>
     <div id="hud">
         <span id="room-display">Room 1</span>
         <span id="hearts-display">❤️❤️❤️</span>
+        <span id="timer-display" style="display: none;">01:00</span>
         <span id="target-display">Target: 20 WPM (+/- 5)</span>
         <span id="rarity-display"></span>
         <button id="instruction-display" onclick="UI.toggleLibrary()" title="Open LexDex Library">[TAB] LexDex</button>
