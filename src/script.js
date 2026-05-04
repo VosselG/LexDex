@@ -978,9 +978,14 @@ const App = {
             const elapsedMinutes = elapsedMs / 60000;
             
             if (elapsedMinutes > 0.01) {
-                const effectiveLength = State.word.length <= 2 
-                    ? Math.max(1, State.userInput.length - 1) 
-                    : Math.max(1, State.userInput.length - 2);
+                let effectiveLength;
+                if (State.targetWPM >= 70 && State.word.length <= 3) {
+                    effectiveLength = State.userInput.length;
+                } else {
+                    effectiveLength = State.word.length <= 2 
+                        ? Math.max(1, State.userInput.length - 1) 
+                        : Math.max(1, State.userInput.length - 2);
+                }
                 
                 const pace = (effectiveLength / 5) / elapsedMinutes;
 
@@ -1111,9 +1116,14 @@ const App = {
         UI.updatePaceFeedback(0);
         
         const duration = Date.now() - State.startTime;
-        const effectiveLength = State.word.length <= 2 
-            ? Math.max(1, State.word.length - 1) 
-            : Math.max(1, State.word.length - 2);
+        let effectiveLength;
+        if (State.targetWPM >= 70 && State.word.length <= 3) {
+            effectiveLength = State.word.length;
+        } else {
+            effectiveLength = State.word.length <= 2 
+                ? Math.max(1, State.word.length - 1) 
+                : Math.max(1, State.word.length - 2);
+        }
         const wpm = Engine.calculateWPM(effectiveLength, duration);
         const finalWPM = Math.round(wpm);
         
