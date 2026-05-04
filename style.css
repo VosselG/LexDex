@@ -489,11 +489,14 @@ body, html {
     right: 2rem;
     display: flex;
     gap: 0.65rem;
-    opacity: 0.25;
-    transition: opacity 0.3s;
     z-index: 6;
 }
-#social-links:hover { opacity: 1; }
+#social-links .social-btn:not(#kofi-link) {
+    opacity: 0.25;
+}
+#social-links:hover .social-btn:not(#kofi-link) {
+    opacity: 1;
+}
 .social-btn {
     width: auto;
     height: auto;

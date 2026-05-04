@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - **Pace Loop & Timer Integration:** The global timer runs independently via `requestAnimationFrame`, correctly pausing during modal overlays (LexDex/Help) and inter-word transition animations to prevent unfair time drain.
+- **Navigation Layout:** Swapped the order of the Marathon and Trials buttons in the top navigation bar.
+- **Social Highlights:** The Ko-fi support link is now kept at 100% opacity continuously to stand out, while the other social links dim when idle.
 
 ## [v0.7.16] - Enlarged Card Overlay Layer Fix
 ### Fixed
