@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.
 - **Marathon Stats Screen:** The game over screen now displays the total "Words Cleared" and total "Time Survived" instead of just the final WPM.
 
 ### Changed
+- **Difficulty Curve Adjustment:** Slowed down the WPM scaling in Survival and Marathon modes. Target WPM now climbs by +1 to +3 WPM per room (previously +2 to +5). Additionally, the initial success window is now wider at ±7 WPM (previously ±5) and shrinks down to a minimum of ±1 WPM over 30 rooms instead of 20, providing a more forgiving early game.
+- **WPM Math Consistency:** Fixed a mathematical desync where removing the human reaction time (1-2 keystrokes) from the stopwatch artificially inflated the WPM. The WPM formula now uses "Effective Length", meaning you are only graded on the exact letters that were timed. This massive fix ensures you can physically type 2-3 letter words at your normal cadence without failing for being "Too Fast."
 - **Pace Loop & Timer Integration:** The global timer runs independently via `requestAnimationFrame`, correctly pausing during modal overlays (LexDex/Help) and inter-word transition animations to prevent unfair time drain.
 - **Navigation Layout:** Swapped the order of the Marathon and Trials buttons in the top navigation bar.
 - **Social Highlights:** The Ko-fi support link is now kept at 100% opacity continuously to stand out, while the other social links dim when idle.

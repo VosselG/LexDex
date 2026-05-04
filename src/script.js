@@ -34,7 +34,7 @@ const State = {
     room: 1,
     hearts: 3,
     targetWPM: 20,
-    successWindow: 5,
+    successWindow: 7,
     
     word: "",
     userInput: "",
@@ -64,7 +64,7 @@ const State = {
         this.room = 1;
         this.hearts = 3;
         this.targetWPM = 20;
-        this.successWindow = 5;
+        this.successWindow = this.currentMode === "endless" ? 7 : 5;
     },
 
     resetTyping() {
@@ -192,8 +192,14 @@ const Engine = {
     },
 
     scaleDifficulty() {
-        State.targetWPM += Math.floor(Math.random() * 4) + 2; // +2 to 5 WPM
-        State.successWindow = Math.max(1, 5 - Math.floor((State.room - 1) / 5));
+        if (State.currentMode === "endless") {
+            State.targetWPM += Math.floor(Math.random() * 3) + 1; // +1 to +3 WPM
+            State.successWindow = Math.max(1, 7 - Math.floor((State.room - 1) / 5));
+        } else {
+            // Marathon keeps its original aggressive scaling
+            State.targetWPM += Math.floor(Math.random() * 4) + 2; // +2 to 5 WPM
+            State.successWindow = Math.max(1, 5 - Math.floor((State.room - 1) / 5));
+        }
     },
 
     calculateWPM(charCount, timeMs) {
@@ -972,7 +978,11 @@ const App = {
             const elapsedMinutes = elapsedMs / 60000;
             
             if (elapsedMinutes > 0.01) {
-                const pace = (State.userInput.length / 5) / elapsedMinutes;
+                const effectiveLength = State.word.length <= 2 
+                    ? Math.max(1, State.userInput.length - 1) 
+                    : Math.max(1, State.userInput.length - 2);
+                
+                const pace = (effectiveLength / 5) / elapsedMinutes;
 
                 const feedbackRange = Math.max(12, State.successWindow * 3);
                 const distance = Math.abs(pace - State.targetWPM);
@@ -1101,7 +1111,10 @@ const App = {
         UI.updatePaceFeedback(0);
         
         const duration = Date.now() - State.startTime;
-        const wpm = Engine.calculateWPM(State.word.length, duration);
+        const effectiveLength = State.word.length <= 2 
+            ? Math.max(1, State.word.length - 1) 
+            : Math.max(1, State.word.length - 2);
+        const wpm = Engine.calculateWPM(effectiveLength, duration);
         const finalWPM = Math.round(wpm);
         
         if (State.currentMode === "endless") {
