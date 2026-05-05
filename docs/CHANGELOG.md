@@ -17,12 +17,12 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - Prevent skips in Survival and Marathon from scaling the next-word difficulty/target.
+ - **Marathon result navigation:** Pressing `Enter` or `Space` on the Marathon "GAME OVER" screen now fully restarts the run (resets timer, target, and cleared counters). Implemented fix in `src/script.js` to ensure a fresh run begins on confirm.
 
 ### Files changed
 - [index.html](index.html)
 - [style.css](style.css)
 - [src/script.js](src/script.js)
-
 
 ## [v0.8.4] - 2026-05-05
 ### Changed

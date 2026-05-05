@@ -988,7 +988,11 @@ const App = {
         if (e.key === " " || e.key === "Enter") {
             if (State.isResultScreen) {
                 e.preventDefault();
+                // If it's a GAME OVER for modes that require a full reset (endless when hearts depleted,
+                // or marathon when the run failed), start a fresh run; otherwise continue normally.
                 if (State.currentMode === "endless" && State.hearts <= 0) {
+                    this.startNewRoom(true);
+                } else if (State.currentMode === "marathon" && State.lastResult === "FAILED") {
                     this.startNewRoom(true);
                 } else {
                     this.startNewRoom(false);
