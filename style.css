@@ -290,7 +290,7 @@ body, html {
 .rarity-2 { background-image: linear-gradient(145deg, #1e3b20 0%, #0a140a 100%); border-color: #3e8a42; }
 .rarity-3 { background-image: linear-gradient(145deg, #1b2845 0%, #080d1a 100%); border-color: #3b60b5; }
 .rarity-4 { background-image: linear-gradient(145deg, #3d1c4a 0%, #15091a 100%); border-color: #9240b5; }
-.rarity-5 { background-image: linear-gradient(145deg, #4a3b10 0%, #1a1403 100%); border-color: #b58d22; box-shadow: 0 4px 15px rgba(255, 215, 0, 0.15); }
+.rarity-5 { background-image: linear-gradient(145deg, #4a3b10 0%, #1a1403 100%); border-color: #b58d22; box-shadow: 0 4px 50px rgba(255, 215, 0, 0.15); }
 .rarity-5 .card-rarity { color: var(--success-color); text-shadow: 0 0 5px rgba(255,215,0,0.5); }
 .rarity-5 .card-word { color: var(--success-color); }
 
@@ -303,7 +303,7 @@ body, html {
     pointer-events: none;
     z-index: 2;
     opacity: 0.3;
-    transition: opacity 0.3s, background-position 0.2s;
+    transition: opacity 0.3s, background-position 0.4s ease;
 }
 .library-card:not(.undiscovered):hover::after {
     opacity: 0.5;
@@ -345,29 +345,49 @@ body, html {
     background-position: var(--mouse-x, 50%) var(--mouse-y, 50%), var(--mouse-x, 50%) var(--mouse-y, 50%);
 }
 
-/* Legendary - Ghost/God Cosmic Glitter */
+/* Legendary - Ghost/God Cosmic Glitter Revamp */
+.library-card.rarity-5:not(.undiscovered)::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    pointer-events: none;
+    z-index: 1;
+    background-image: 
+        radial-gradient(circle at 15% 15%, rgba(255,255,255,0.5) 0, rgba(255,255,255,0.1) 1px, transparent 3px),
+        radial-gradient(circle at 85% 85%, rgba(255,255,255,0.2) 0, rgba(255,255,255,0.05) 1px, transparent 2px),
+        radial-gradient(circle at 50% 50%, rgba(255,215,0,0.9) 0, rgba(255,215,0,0.2) 2px, transparent 5px),
+        radial-gradient(circle at 25% 75%, rgba(255,255,255,0.7) 0, rgba(255,255,255,0.15) 1.5px, transparent 4px),
+        radial-gradient(circle at 75% 25%, rgba(255,255,255,0.1) 0, transparent 2px),
+        radial-gradient(circle at 10% 80%, rgba(255,215,0,0.95) 0, rgba(255,215,0,0.25) 2px, transparent 6px),
+        radial-gradient(circle at 90% 20%, rgba(255,215,0,0.4) 0, rgba(255,215,0,0.1) 1px, transparent 3px);
+    background-size: 183px 183px, 237px 237px, 291px 291px, 153px 153px, 211px 211px, 273px 273px, 251px 251px;
+    background-position: 
+        calc(var(--mouse-x) * 0.4) calc(var(--mouse-y) * 0.4),
+        calc(var(--mouse-x) * -0.3) calc(var(--mouse-y) * 0.5),
+        calc(var(--mouse-x) * 0.6) calc(var(--mouse-y) * -0.2),
+        calc(var(--mouse-x) * -0.5) calc(var(--mouse-y) * -0.4),
+        calc(var(--mouse-x) * 0.2) calc(var(--mouse-y) * 0.7),
+        calc(var(--mouse-x) * -0.7) calc(var(--mouse-y) * 0.1),
+        calc(var(--mouse-x) * 0.3) calc(var(--mouse-y) * -0.6);
+    mix-blend-mode: color-dodge;
+    animation: twinkle 4s ease-in-out infinite alternate;
+    transition: background-position 0.4s ease;
+}
+
 .library-card.rarity-5:not(.undiscovered)::after {
     background-image: 
-        radial-gradient(circle at 50% 50%, rgba(255, 215, 0, 0.8) 1px, transparent 2px),
-        radial-gradient(circle at 20% 80%, rgba(255, 255, 255, 0.9) 1px, transparent 2px),
-        radial-gradient(circle at 80% 30%, rgba(255, 215, 0, 0.7) 2px, transparent 3px),
-        radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.6) 1px, transparent 2px),
-        radial-gradient(circle at 90% 90%, rgba(255, 215, 0, 0.8) 1px, transparent 2px),
         linear-gradient(
             115deg, 
-            transparent 20%, 
-            rgba(255, 215, 0, 0.4) 50%, 
-            transparent 80%
+            transparent 30%, 
+            rgba(255, 215, 0, 0.5) 48%, 
+            rgba(255, 255, 255, 0.8) 50%, 
+            rgba(255, 215, 0, 0.5) 52%, 
+            transparent 70%
         );
-    mix-blend-mode: color-dodge;
-    background-size: 20px 20px, 35px 35px, 50px 50px, 15px 15px, 25px 25px, 200% 200%;
-    background-position: 
-        calc(var(--mouse-x) * 2) calc(var(--mouse-y) * 2),
-        calc(var(--mouse-x) * -1.5) calc(var(--mouse-y) * 1.5),
-        calc(var(--mouse-x) * 1) calc(var(--mouse-y) * -1),
-        calc(var(--mouse-x) * 3) calc(var(--mouse-y) * 3),
-        calc(var(--mouse-x) * -2) calc(var(--mouse-y) * -2),
-        var(--mouse-x, 50%) var(--mouse-y, 50%);
+    mix-blend-mode: overlay;
+    background-size: 200% 200%;
+    background-position: var(--mouse-x, 50%) var(--mouse-y, 50%);
+    opacity: 0.6;
 }
 
 #enlarged-card-overlay {
@@ -693,4 +713,14 @@ body, html {
     margin-top: 1rem;
     font-size: 0.8rem;
     color: #8a8a8a;
+}
+
+@keyframes twinkle {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.8; }
+}
+
+@keyframes cosmic-rotate {
+    0% { transform: scale(1.0) rotate(0deg); }
+    100% { transform: scale(1.05) rotate(3deg); }
 }
