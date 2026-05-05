@@ -731,6 +731,84 @@ const App = {
         }
     },
 
+    skipCurrentWord() {
+        if (State.isStartGateOpen || State.isLibraryOpen || State.isHelpOpen) return;
+        if (State.isResultScreen || State.isComplete) return;
+
+        const mode = State.currentMode;
+
+        if (mode === "mastery") {
+            // Trials: show skipped message then move to next word at Level 1 (no collection)
+            this.playAudioCue("playFailure");
+            UI.showFeedback("Skipped", "error");
+            // Reset mastery level so the next word begins at Level 1 (20-40 WPM)
+            State.masteryLevel = 1;
+            State.firstTryCount = 0;
+            State.lastResult = "FAILED"; // keep startNewRoom from scaling or treating as success
+            State.timeoutId = setTimeout(() => this.startNewRoom(true), 400);
+            return;
+        }
+
+        if (mode === "endless") {
+            // Survival: lose one heart and advance to next word (no collection)
+            State.hearts = Math.max(0, State.hearts - 1);
+            UI.renderHUD();
+            this.playAudioCue("playFailure");
+            UI.showFeedback("Skipped", "error");
+
+            if (State.hearts <= 0) {
+                // Game over
+                State.isComplete = true;
+                State.lastResult = "FAILED";
+                if (State.animationFrameId) {
+                    cancelAnimationFrame(State.animationFrameId);
+                    State.animationFrameId = null;
+                }
+                UI.updatePaceFeedback(0);
+                State.isResultScreen = true;
+                UI.showResult("GAME OVER", null);
+                return;
+            }
+
+            // Mark as failed so difficulty doesn't increase on next word
+            State.lastResult = "FAILED";
+            State.hasFailedCurrentLevel = true;
+            // Advance to next word after a short delay
+            State.timeoutId = setTimeout(() => this.startNewRoom(false), 400);
+            return;
+        }
+
+        if (mode === "marathon") {
+            // Marathon: subtract time = letters * 5 seconds, then advance
+            const secondsLost = (State.word ? State.word.length : 0) * 5;
+            const msLost = secondsLost * 1000;
+
+            if (State.marathonRemainingTime) {
+                State.marathonRemainingTime = Math.max(0, State.marathonRemainingTime - msLost);
+                if (State.marathonRemainingTime <= 0) {
+                    this.triggerMarathonGameOver();
+                    return;
+                }
+            } else if (State.marathonEndTime) {
+                State.marathonEndTime = State.marathonEndTime - msLost;
+                if (State.marathonEndTime <= Date.now()) {
+                    this.triggerMarathonGameOver();
+                    return;
+                }
+            }
+
+            this.playAudioCue("playFailure");
+            UI.showFeedback(`-${secondsLost}s`, "error");
+            // Mark lastResult as FAILED so startNewRoom(false) does not scale difficulty
+            State.lastResult = "FAILED";
+            State.timeoutId = setTimeout(() => this.startNewRoom(false), 400);
+            return;
+        }
+
+        // Fallback: treat as regular failure
+        this.triggerFailure(null, "Skipped");
+    },
+
     init() {
         State.loadLibrary();
         this.loadSettings();
@@ -915,7 +993,19 @@ const App = {
                 } else {
                     this.startNewRoom(false);
                 }
+                return;
             }
+
+            // Enter: skip current word via centralized handler
+            if (e.key === "Enter") {
+                e.preventDefault();
+                if (State.isStartGateOpen || State.isLibraryOpen || State.isHelpOpen) return;
+                if (State.isResultScreen || State.isComplete) return;
+                this.skipCurrentWord();
+                return;
+            }
+
+            // Spacebar: no special behavior during active play (preserve existing behavior)
             return;
         }
 
@@ -1146,8 +1236,13 @@ const App = {
                 State.library[State.word] = { datePerfected: Date.now(), bestWPM: finalWPM };
                 State.saveLibrary();
                 State.room++;
+                // Award a heart for perfect collection in Survival (endless)
+                if (State.currentMode === "endless") {
+                    State.hearts = (typeof State.hearts === 'number') ? State.hearts + 1 : 1;
+                    UI.renderHUD();
+                }
                 this.playAudioCue("playPerfect");
-                UI.showFeedback(`PERFECT! ${finalWPM} WPM (Collected)`, "perfect");
+                UI.showFeedback(`PERFECT! ${finalWPM} WPM (Collected) +1 Heart`, "perfect");
                 UI.updatePaceFeedback(1);
                 State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
             } else if (finalWPM >= minTarget && finalWPM <= maxTarget) {

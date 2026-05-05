@@ -49,7 +49,8 @@
         <span id="timer-display" style="display: none;">01:00</span>
         <span id="target-display">Target: 20 WPM (+/- 5)</span>
         <span id="rarity-display"></span>
-        <button id="instruction-display" onclick="UI.toggleLibrary()" title="Open LexDex Library">[TAB] LexDex</button>
+        <button id="skip-button" onclick="App.skipCurrentWord()" title="Press Enter to skip current word">Enter = Skip</button>
+        <button id="instruction-display" onclick="UI.toggleLibrary()" title="Open LexDex Library">TAB = LexDex</button>
     </div>
     <div id="library-modal" style="display: none;">
         <div id="library-panel">

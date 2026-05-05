@@ -369,6 +369,24 @@ body, html {
     background: var(--target-color);
 }
 
+/* Match the visual style of the TAB LexDex button */
+#skip-button {
+    color: var(--correct-color);
+    font-size: 0.8rem;
+    border: 0px;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: grid;
+    place-items: center;
+    vertical-align: top;
+}
+#skip-button:hover {
+    background: var(--target-color);
+}
+
 /* Animations */
 @keyframes fadeIn {
     from { opacity: 0; }

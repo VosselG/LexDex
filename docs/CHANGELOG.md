@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.8.5] - 2026-05-05
+### Added
+- **Enter skip HUD:** `Enter = Skip` button added to the bottom HUD and wired to a centralized skip handler (`App.skipCurrentWord()`).
+- **Keyboard shortcut:** Pressing `Enter` now invokes skip behavior to match the HUD button.
+
+### Changed
+- **Mode-specific skip behavior:** Skipping a word now behaves differently per mode:
+  - **Trials (`mastery`)**: shows red "Skipped" feedback, plays failure audio, then resets to **Level 1 (20–40 WPM)** and advances to the next word (no collection).
+  - **Survival (`endless`)**: deducts one heart on skip, displays "Skipped" feedback, and advances without increasing next-target difficulty.
+  - **Marathon (`marathon`)**: deducts time equal to **(word length × 5 seconds)** on skip, displays a `-Ns` feedback, and advances; if time ≤ 0 this triggers Marathon Game Over. Skips do not increase the next-target difficulty.
+- **Perfect reward (Survival):** Collecting a word with a PERFECT now also awards +1 heart (and updates the HUD).
+- **Styling:** `Enter = Skip` is styled to match the existing `TAB = LexDex` button for a consistent HUD appearance.
+
+### Fixed
+- Prevent skips in Survival and Marathon from scaling the next-word difficulty/target.
+
+### Files changed
+- [index.html](index.html)
+- [style.css](style.css)
+- [src/script.js](src/script.js)
+
+
 ## [v0.8.4] - 2026-05-05
 ### Changed
 - **Success animation (UI):** On successful word completion the active word now scales up and stays enlarged instead of bouncing back. The animation uses an easeOutExpo-like easing (`cubic-bezier(0.19, 1, 0.22, 1)`) and runs for 2s to provide a smooth, lingering visual confirmation.
