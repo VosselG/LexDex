@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.8.2] - 2026-05-04
+### Changed
+- **Trials (Mastery) windows:** Increased each level's WPM window to 20 WPM: Level 1: 20–40, Level 2: 40–60, Level 3: 60–80, Level 4: 80–100, Level 5: 100–120. Updated `Config.masteryLevels` in `src/script.js`.
+- **Marathon success window:** Doubled base success window from ±5 to ±10 and changed decay cadence to decrease by 1 every 10 cleared words (minimum ±1). Fixed bug where decay used `room` instead of `wordsCleared`. Updated `src/script.js`.
+- **Survival success window:** Increased base success window from ±7 to ±10 and updated decay to reduce by 1 every 5 rooms (minimum ±1). Updated `src/script.js`.
+- **Fix:** Ensured marathon window reduction is tied to cleared words so the window now decreases as intended.
+
+### Files changed
+- [src/script.js](src/script.js)
+
+### Notes
+- Adjusts difficulty pacing and fairness across Trial, Marathon, and Survival modes. Playtest across modes recommended.
+
 ## [v0.8.1] - High WPM Short Word Fix
 ### Changed
 - **Short Word Scaling:** Adjusted WPM calculation for short words (3 letters or fewer) to count all letters when the target WPM is 70 or higher. This prevents the speed requirement for short words from becoming physically impossible at high WPM targets.
