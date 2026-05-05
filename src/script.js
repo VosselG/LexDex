@@ -6,11 +6,11 @@
 const Config = {
     dictionary: [],
     masteryLevels: {
-        1: { min: 20, max: 30 },
-        2: { min: 40, max: 50 },
-        3: { min: 60, max: 70 },
-        4: { min: 80, max: 90 },
-        5: { min: 100, max: 110 }
+        1: { min: 20, max: 40 },
+        2: { min: 40, max: 60 },
+        3: { min: 60, max: 80 },
+        4: { min: 80, max: 100 },
+        5: { min: 100, max: 120 }
     },
     antiExploit: {
         nearEndProgressThreshold: 0.8,
@@ -64,7 +64,9 @@ const State = {
         this.room = 1;
         this.hearts = 3;
         this.targetWPM = 20;
-        this.successWindow = this.currentMode === "endless" ? 7 : 5;
+        this.successWindow = this.currentMode === "endless"
+            ? 10
+            : (this.currentMode === "marathon" ? 10 : 5);
     },
 
     resetTyping() {
@@ -194,10 +196,16 @@ const Engine = {
     scaleDifficulty() {
         if (State.currentMode === "endless") {
             State.targetWPM += Math.floor(Math.random() * 3) + 1; // +1 to +3 WPM
-            State.successWindow = Math.max(1, 7 - Math.floor((State.room - 1) / 5));
+            State.successWindow = Math.max(1, 10 - Math.floor((State.room - 1) / 5));
+        } else if (State.currentMode === "marathon") {
+            // Marathon: larger base window (10) that decreases by 1 every 10 cleared words
+            State.targetWPM += Math.floor(Math.random() * 4) + 2; // +2 to +5 WPM
+            // Use `wordsCleared` (number of successfully cleared words) so the window
+            // reduces as the player progresses through marathon mode.
+            State.successWindow = Math.max(1, 10 - Math.floor(State.wordsCleared / 10));
         } else {
-            // Marathon keeps its original aggressive scaling
-            State.targetWPM += Math.floor(Math.random() * 4) + 2; // +2 to 5 WPM
+            // Fallback for other modes (preserve previous behavior)
+            State.targetWPM += Math.floor(Math.random() * 4) + 2; // +2 to +5 WPM
             State.successWindow = Math.max(1, 5 - Math.floor((State.room - 1) / 5));
         }
     },
