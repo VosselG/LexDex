@@ -188,9 +188,28 @@ const Engine = {
         return { stars: 5, label: "Legendary" };
     },
 
-    getConditionLabel(score) {
+    getConditionLabel(tier) {
         const labels = ["Poor", "Worn", "Good", "Excellent", "Near Mint", "Mint Condition"];
-        return labels[Math.min(5, Math.max(0, score))] || "Unknown";
+        return labels[tier] || "Unknown";
+    },
+
+    getVisualCondition(data) {
+        if (!data) return 2;
+        // 1. Priority: Explicit condition (Trials)
+        if (data.condition !== undefined) return data.condition;
+        
+        // 2. Secondary: Derived from WPM (Survival/Marathon)
+        if (data.bestWPM !== undefined) {
+            if (data.bestWPM >= 100) return 5;
+            if (data.bestWPM >= 80) return 4;
+            if (data.bestWPM >= 60) return 3;
+            if (data.bestWPM >= 40) return 2;
+            if (data.bestWPM >= 20) return 1;
+            return 0;
+        }
+        
+        // 3. Fallback: Legacy (Good)
+        return 2;
     },
 
     scaleDifficulty() {
@@ -534,13 +553,17 @@ const UI = {
         const def = Engine.getWordDefinition(w);
         const isMode2 = State.currentMode === "mastery";
         
+        const visualCond = Engine.getVisualCondition(data);
+        const condClass = ` cond-${visualCond}`;
+    
         let statHtml = isMode2 
             ? `<div class="card-stat">Cond: <span>${Engine.getConditionLabel(data.condition || 0)}</span></div>`
             : `<div class="card-stat">Best: <span>${data.bestWPM} WPM</span></div>`;
     
-        this.elements.enlargedContainer.className = `library-card rarity-${rarity.stars}`;
+        this.elements.enlargedContainer.className = `library-card rarity-${rarity.stars}${condClass}`;
         
         this.elements.enlargedContainer.innerHTML = `
+            <div class="card-finish"></div>
             <div class="card-header">
                 <div class="card-word">${w}</div>
             </div>
@@ -614,17 +637,23 @@ const UI = {
 
         words.forEach(w => {
             const rarity = Engine.getWordRarity(w);
-            const isDiscovered = !!State.library[w];
+            const data = State.library[w];
+            const isDiscovered = !!data;
+
+            const visualCond = isDiscovered ? Engine.getVisualCondition(data) : 2;
+            const condClass = isDiscovered ? ` cond-${visualCond}` : "";
             
             const div = document.createElement('div');
-            div.className = `library-card mini-card rarity-${rarity.stars}${isDiscovered ? "" : " undiscovered"}`;
+            div.className = `library-card mini-card rarity-${rarity.stars}${isDiscovered ? "" : " undiscovered"}${condClass}`;
             div.dataset.word = w;
             div.dataset.discovered = isDiscovered ? "1" : "0";
-            div.innerHTML = `
-                <div class="card-word">${isDiscovered ? w : this.randomCrypticLabel(7)}</div>
-            `;
-
+            
             if (isDiscovered) {
+                div.innerHTML = `
+                    <div class="card-finish"></div>
+                    <div class="card-word">${w}</div>
+                `;
+                
                 div.addEventListener('mousemove', (e) => {
                     const rect = div.getBoundingClientRect();
                     const x = e.clientX - rect.left; 
@@ -650,6 +679,10 @@ const UI = {
                     div.style.setProperty('--mouse-x', '50%');
                     div.style.setProperty('--mouse-y', '50%');
                 });
+            } else {
+                div.innerHTML = `
+                    <div class="card-word">${this.randomCrypticLabel(7)}</div>
+                `;
             }
 
             this.elements.libraryList.appendChild(div);

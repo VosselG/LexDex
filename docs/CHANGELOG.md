@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.8.8] - 2026-05-05
+### Added
+- **Trials Condition Visuals (Material Integrity):** Implemented a purely visual system to communicate card condition (Poor to Mint) based on Trials performance.
+- **Physical Geometry:** Card corners now dynamically reflect their condition:
+  - Mint: Razor-sharp (0px radius) factory-cut look.
+  - Near Mint/Excellent: Sharp to standard (2px - 4px radius).
+  - Good: Standard (6px radius).
+  - Worn/Poor: Soft, rounded corners (12px - 20px radius) representing physical wear.
+- **Ink Integrity Filters:** Applied CSS filters to simulate ink quality over time:
+  - Mint: High-vibrancy "Deep Ink" effect (`saturate(1.3)`).
+  - Poor: Sun-faded, desaturated look (`saturate(0.5)`).
+- **Surface Finish Overlays:**
+  - **Scuff Texture:** Poor and Worn cards feature a subtle micro-scratch overlay.
+  - **Liquid Gloss Glint:** Mint Condition cards feature a high-speed periodic "Liquid Gloss" light sweep, simulating a protective casing or pristine finish.
+- **Legacy Compatibility:** Existing cards in the library default to "Good" condition visuals unless upgraded through Trials.
+
+### Files changed
+- [style.css](style.css)
+- [src/script.js](src/script.js)
+
 ## [v0.8.7] - 2026-05-05
 ### Added
 - **Holographic Card Effects:** Added dynamic, mouse-reactive 3D tilt and holographic "foil" overlays to discovered cards in the library.
