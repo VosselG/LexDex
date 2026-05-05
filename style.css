@@ -42,6 +42,8 @@ body, html {
     justify-content: center;
     height: 1.5em; /* Fixed height to prevent vertical jump */
     transition: text-shadow 0.3s, color 0.3s;
+    transform-origin: center center;
+    will-change: transform;
 }
 
 #remaining-chars {
@@ -385,13 +387,14 @@ body, html {
 }
 
 .success-flash {
-    animation: success-flash 0.5s ease-out;
+    animation: success-flash 2s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+    will-change: transform;
 }
 
 @keyframes success-flash {
     0% { color: var(--success-color); transform: scale(1); }
     50% { transform: scale(1.1); }
-    100% { color: var(--correct-color); transform: scale(1); }
+    100% { color: var(--correct-color); transform: scale(1.1); }
 }
 
 @keyframes pulse {
