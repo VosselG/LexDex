@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.8.3] - 2026-05-04
+### Added
+- **Dictionary expansion:** Increased the external dictionary to 1000 curated words. Updated the packaged dictionary file and adjusted rarity distributions to accommodate the larger lexicon (see `src/assets/data/dictionary.js`).
+
 ## [v0.8.2] - 2026-05-04
 ### Changed
 - **Trials (Mastery) windows:** Increased each level's WPM window to 20 WPM: Level 1: 20–40, Level 2: 40–60, Level 3: 60–80, Level 4: 80–100, Level 5: 100–120. Updated `Config.masteryLevels` in `src/script.js`.

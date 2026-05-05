@@ -78,11 +78,11 @@ Primary tuning lives in `Config.antiExploit` in:
 
 Rarity is derived from word length:
 
-- 1 star: Common
-- 2 stars: Uncommon
-- 3 stars: Rare
-- 4 stars: Epic
-- 5 stars: Legendary
+- 1 star (2-3 letters): Common 
+- 2 stars (4-5 letters): Uncommon
+- 3 stars (6-7 letters): Rare
+- 4 stars (8-9 letters): Epic
+- 5 stars (10+ letters): Legendary
 
 Rarity affects:
 
