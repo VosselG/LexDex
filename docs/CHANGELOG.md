@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.8.4] - 2026-05-05
+### Changed
+- **Success animation (UI):** On successful word completion the active word now scales up and stays enlarged instead of bouncing back. The animation uses an easeOutExpo-like easing (`cubic-bezier(0.19, 1, 0.22, 1)`) and runs for 2s to provide a smooth, lingering visual confirmation.
+
+### Files changed
+- [style.css](style.css)
+
 ## [v0.8.3] - 2026-05-04
 ### Added
 - **Dictionary expansion:** Increased the external dictionary to 1000 curated words. Updated the packaged dictionary file and adjusted rarity distributions to accommodate the larger lexicon (see `src/assets/data/dictionary.js`).
