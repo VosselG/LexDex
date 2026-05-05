@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.8.7] - 2026-05-05
+### Added
+- **Holographic Card Effects:** Added dynamic, mouse-reactive 3D tilt and holographic "foil" overlays to discovered cards in the library.
+- **Rarity Holo Tiers:** High-rarity cards now feature intense holographic effects when tilted:
+  - Rare (3★): Standard Gloss/Foil sweep.
+  - Epic (4★): Secret Rare/Prismatic rainbow sheen.
+  - Legendary (5★): Ghost/God Cosmic Glitter parallax effect.
+- **Enlarged 3D Tilt:** The 3D tilt and holographic sheen effects have been applied to the enlarged card view for full-scale inspection.
+
+### Changed
+- **Undiscovered Cards:** Removed the background gradient from undiscovered cards, using flat solid color backgrounds to emphasize their "locked" state via grayscale styling.
+
+### Files changed
+- [style.css](style.css)
+- [src/script.js](src/script.js)
+
+## [v0.8.6] - 2026-05-05
+### Added
+- **Portfolio Integration:** LexDex is now fully integrated into the main Vossel portfolio homepage as project `06`.
+- **404 Page:** Added a dedicated, stylized `404.html` page to catch missing routes within the `/lexdex/` directory, using absolute paths for safe CSS/asset loading.
+- **Hosting Headers:** Added `_headers` configuration to ensure proper cache-control across the `/src/assets/` directory.
+- **Sitemap SEO:** Added a direct entry for `/lexdex/` to the root site's `sitemap.xml`.
+
+### Fixed
+- **Pathing Standardization:** Reverted the `index.html` link for LexDex to use a root-relative path (`/lexdex/`) to ensure it routes exactly like all other sub-projects in the portfolio.
+- **Deployment/Submodule Issue:** Fixed a deployment failure where LexDex was being tracked as a Git submodule (`160000` mode, appearing as a right arrow on GitHub). Untracked the submodule and re-added LexDex as a standard directory so hosting providers can pull the full source code.
+
+### Files changed
+- [404.html](404.html)
+- [_headers](_headers)
+
 ## [v0.8.5] - 2026-05-05
 ### Added
 - **Enter skip HUD:** `Enter = Skip` button added to the bottom HUD and wired to a centralized skip handler (`App.skipCurrentWord()`).

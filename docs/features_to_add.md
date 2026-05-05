@@ -25,3 +25,4 @@
 - Lexicon Step 3: live public dictionary API integration.
 - Global leaderboard backend infrastructure.
 - Cloud account sync for cross-device collection progress.
+- Special holographic/foil modifiers for Mint Condition or exceptionally high WPM scores (separate from base Rarity effects).

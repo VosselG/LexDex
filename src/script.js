@@ -550,6 +550,39 @@ const UI = {
                 ${statHtml}
             </div>
         `;
+
+        // Clear any old listeners by replacing the node, or just attaching. 
+        // A safer way is to just define it directly since it gets overwritten on each click?
+        // Actually, since we want to avoid memory leaks, let's attach the handlers via direct property assignment.
+        const container = this.elements.enlargedContainer;
+        
+        container.onmousemove = (e) => {
+            const rect = container.getBoundingClientRect();
+            // The center of a 3D rotated element's bounding box remains physically stable
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const deltaX = e.clientX - centerX;
+            const deltaY = e.clientY - centerY;
+
+            // offsetWidth/Height are immune to CSS transforms, stopping the feedback loop
+            const baseWidth = container.offsetWidth;
+            const baseHeight = container.offsetHeight;
+
+            const rotateX = (deltaY / (baseHeight / 2)) * -15; // slightly less rotation for the big card
+            const rotateY = (deltaX / (baseWidth / 2)) * 15;
+
+            const xPercent = ((deltaX / baseWidth) + 0.5) * 100;
+            const yPercent = ((deltaY / baseHeight) + 0.5) * 100;
+
+            container.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+            container.style.setProperty('--mouse-x', `${xPercent}%`);
+            container.style.setProperty('--mouse-y', `${yPercent}%`);
+        };        
+        container.onmouseleave = () => {
+            container.style.transform = '';
+            container.style.setProperty('--mouse-x', '50%');
+            container.style.setProperty('--mouse-y', '50%');
+        };
     
         this.elements.enlargedOverlay.style.display = "flex";
     },
@@ -590,6 +623,35 @@ const UI = {
             div.innerHTML = `
                 <div class="card-word">${isDiscovered ? w : this.randomCrypticLabel(7)}</div>
             `;
+
+            if (isDiscovered) {
+                div.addEventListener('mousemove', (e) => {
+                    const rect = div.getBoundingClientRect();
+                    const x = e.clientX - rect.left; 
+                    const y = e.clientY - rect.top; 
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    
+                    const rotateX = ((y - centerY) / centerY) * -20;
+                    const rotateY = ((x - centerX) / centerX) * 20;
+                    
+                    const xPercent = (x / rect.width) * 100;
+                    const yPercent = (y / rect.height) * 100;
+
+                    div.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`;
+                    div.style.setProperty('--mouse-x', `${xPercent}%`);
+                    div.style.setProperty('--mouse-y', `${yPercent}%`);
+                    div.style.zIndex = 10;
+                });
+                
+                div.addEventListener('mouseleave', () => {
+                    div.style.transform = '';
+                    div.style.zIndex = '';
+                    div.style.setProperty('--mouse-x', '50%');
+                    div.style.setProperty('--mouse-y', '50%');
+                });
+            }
+
             this.elements.libraryList.appendChild(div);
         });
 
