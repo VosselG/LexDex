@@ -13,8 +13,8 @@
 - Lexicon expansion Step 1 is implemented (bulk expanded dictionary with rarity spread).
 
 ## To Do
+- Make glowing a feature of the card's condition. So remove it from legendary.
 - A timed mode, where if you get it in the range of the correct wpm, time gets added based on how long the word is.
-- it seems like a big part of the game is people typing the word fast, waiting till the end, then typing the last letter to get the right wpm, which is not what i want to encourage. I want to encourage people typing consistently... not sure how to do this... I just saw my friend play it and he typed every word really fast, waited for the yellow to be the brightest, then typed the last letter in.
 - bring the target up under the word and move the too fast/slow above the word.
 - Perks and upgrades during runs (e.g., "Second Chance", "Window Expansion").
 - Daily Challenge mode with synchronized daily seed/targets.

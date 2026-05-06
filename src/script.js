@@ -731,6 +731,39 @@ const App = {
         return recent.reduce((sum, ms) => sum + ms, 0) / recent.length;
     },
 
+    computeCadenceWPMFromIntervals(intervalsMs) {
+        if (!intervalsMs || intervalsMs.length === 0) return 0;
+
+        const avgIntervalMs = intervalsMs.reduce((sum, ms) => sum + ms, 0) / intervalsMs.length;
+        if (!Number.isFinite(avgIntervalMs) || avgIntervalMs <= 0) return 0;
+
+        // avg ms/char -> chars per minute -> words per minute (5 chars = 1 word)
+        return 60000 / (avgIntervalMs * 5);
+    },
+
+    computeFinalWPM(durationMs) {
+        const word = State.word || "";
+        const isShortWord = word.length > 0 && word.length <= 3;
+
+        // Short words: stabilize WPM using cadence (avg inter-key interval).
+        if (isShortWord) {
+            const intervals = State.keyIntervalsMs || [];
+            if (intervals.length >= 1) {
+                return this.computeCadenceWPMFromIntervals(intervals);
+            }
+            // 1-letter words have 0 intervals; fall through to legacy time-based calc.
+        }
+
+        // Legacy time-based WPM (unchanged behavior for longer words)
+        if (!Number.isFinite(durationMs) || durationMs <= 0) return 0;
+
+        const effectiveLength = word.length <= 2
+            ? Math.max(1, word.length - 1)
+            : Math.max(1, word.length - 2);
+
+        return Engine.calculateWPM(effectiveLength, durationMs);
+    },
+
     getNearEndIdleLimitMs() {
         const cfg = Config.antiExploit;
         const expected = this.getExpectedMsPerChar();
@@ -760,7 +793,11 @@ const App = {
     },
 
     recordCadenceSample(nowMs) {
-        if (!State.startTime) return;
+        // For short words (<= 3), we want full cadence (e.g., 3 letters = 2 intervals)
+        // even though `State.startTime` may not be set until the 2nd correct key.
+        const allowBeforeStartTime = State.word && State.word.length <= 3;
+
+        if (!State.startTime && !allowBeforeStartTime) return;
 
         if (State.lastCorrectKeyAt) {
             const interval = nowMs - State.lastCorrectKeyAt;
@@ -1171,18 +1208,34 @@ const App = {
         const loop = () => {
             if (State.isComplete) return;
 
+            // Short words: use cadence-based live pace (matches final scoring model)
+            if (State.word && State.word.length <= 3) {
+                const intervals = State.keyIntervalsMs || [];
+                if (intervals.length >= 1) {
+                    const recent = intervals.slice(-3);
+                    const pace = this.computeCadenceWPMFromIntervals(recent);
+
+                    const feedbackRange = Math.max(12, State.successWindow * 3);
+                    const distance = Math.abs(pace - State.targetWPM);
+                    const closeness = 1 - Math.min(1, distance / feedbackRange);
+                    UI.updatePaceFeedback(closeness);
+                } else {
+                    // Not enough data yet (e.g., before 2nd correct key)
+                    UI.updatePaceFeedback(0);
+                }
+
+                State.animationFrameId = requestAnimationFrame(loop);
+                return;
+            }
+
+            // Longer words: keep existing time-based glow behavior
             const elapsedMs = Date.now() - State.startTime;
             const elapsedMinutes = elapsedMs / 60000;
             
             if (elapsedMinutes > 0.01) {
-                let effectiveLength;
-                if (State.targetWPM >= 70 && State.word.length <= 3) {
-                    effectiveLength = State.userInput.length;
-                } else {
-                    effectiveLength = State.word.length <= 2 
-                        ? Math.max(1, State.userInput.length - 1) 
-                        : Math.max(1, State.userInput.length - 2);
-                }
+                const effectiveLength = State.word.length <= 2 
+                    ? Math.max(1, State.userInput.length - 1) 
+                    : Math.max(1, State.userInput.length - 2);
                 
                 const pace = (effectiveLength / 5) / elapsedMinutes;
 
@@ -1312,16 +1365,8 @@ const App = {
         }
         UI.updatePaceFeedback(0);
         
-        const duration = Date.now() - State.startTime;
-        let effectiveLength;
-        if (State.targetWPM >= 70 && State.word.length <= 3) {
-            effectiveLength = State.word.length;
-        } else {
-            effectiveLength = State.word.length <= 2 
-                ? Math.max(1, State.word.length - 1) 
-                : Math.max(1, State.word.length - 2);
-        }
-        const wpm = Engine.calculateWPM(effectiveLength, duration);
+        const durationMs = State.startTime ? (Date.now() - State.startTime) : 0;
+        const wpm = this.computeFinalWPM(durationMs);
         const finalWPM = Math.round(wpm);
         
         if (State.currentMode === "endless") {

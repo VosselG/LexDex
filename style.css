@@ -376,8 +376,8 @@ body, html {
 .rarity-2 { --glow-color: rgba(76, 175, 80, 0.35); background-image: linear-gradient(145deg, #1e3b20 0%, #0a140a 100%); border-color: #3e8a42; }
 .rarity-3 { --glow-color: rgba(33, 150, 243, 0.4); background-image: linear-gradient(145deg, #1b2845 0%, #080d1a 100%); border-color: #3b60b5; }
 .rarity-4 { --glow-color: rgba(156, 39, 176, 0.45); background-image: linear-gradient(145deg, #3d1c4a 0%, #15091a 100%); border-color: #9240b5; }
-.rarity-5 { --glow-color: rgba(255, 215, 0, 0.5); background-image: linear-gradient(145deg, #4a3b10 0%, #1a1403 100%); border-color: #b58d22; box-shadow: 0 4px 50px rgba(255, 215, 0, 0.15); }
-.rarity-5 .card-rarity { color: var(--success-color); text-shadow: 0 0 5px rgba(255,215,0,0.5); }
+.rarity-5 { --glow-color: rgba(255, 215, 0, 0.5); background-image: linear-gradient(145deg, #4a3b10 0%, #1a1403 100%); border-color: #b58d22; }
+.rarity-5 .card-rarity { color: var(--success-color); }
 .rarity-5 .card-word { color: var(--success-color); }
 
 /* Holographic Overlays */
