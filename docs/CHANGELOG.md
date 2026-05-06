@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.8.10] - 2026-05-06
+### Changed
+- **Short Word WPM (Cadence-Based):** WPM for short words (≤3 letters) is now computed from average inter-key cadence intervals instead of word-duration/"effective length" heuristics, stabilizing 3-letter scoring and removing the high-WPM short-word cliff.
+- **Live Pace Glow Consistency:** Real-time pace color feedback now uses the same cadence-based pace model for short words.
+
+### Files changed
+- [src/script.js](src/script.js)
+
+## [v0.8.9] - 2026-05-06
+### Changed
+- **Legendary Glow Refinement:** Removed the default `box-shadow` and `text-shadow` glow from Legendary (5★) cards. Glowing effects are now strictly reserved for card conditions (e.g., Mint Condition aura) and high-performance WPM feedback to maintain visual hierarchy.
+
+### Files changed
+- [style.css](style.css)
+
 ## [v0.8.8] - 2026-05-05
 ### Added
 - **Trials Condition Visuals (Material Integrity):** Implemented a purely visual system to communicate card condition (Poor to Mint) based on Trials performance.
