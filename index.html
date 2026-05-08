@@ -40,9 +40,19 @@
         <div id="result-screen" style="display: none;">
             <div id="result-title">SUCCESS</div>
             <div id="result-wpm">65 WPM</div>
-            <div id="result-marathon-stats" style="display: none; text-align: center; margin-bottom: 2rem;">
-                <div id="result-words-cleared" style="font-size: 1.5rem; margin-bottom: 0.5rem;">Words Cleared: 0</div>
-                <div id="result-time-survived" style="font-size: 1.5rem;">Time Survived: 00:00</div>
+            <div id="result-marathon-stats" style="display: none;">
+                <div id="result-words-cleared">Words Cleared: 0</div>
+                <div id="result-time-survived">Time Survived: 00:00</div>
+            </div>
+            <div id="result-endless-stats" style="display: none;">
+                <div id="result-room-reached">Room Reached: 1</div>
+                <div id="result-perfects-scored">Perfects: 0</div>
+            </div>
+            <div id="result-share" style="display: none;">
+                <button id="share-btn">
+                    <span class="material-symbols-outlined share-icon">ios_share</span>
+                    <span id="share-btn-text">Share Results</span>
+                </button>
             </div>
             <div id="result-instruction">Press Enter or Space to continue</div>
         </div>
@@ -71,12 +81,53 @@
     </div>
     <div id="help-modal" style="display: none;">
         <div id="help-card">
+            <button id="close-help-btn" class="utility-btn" aria-label="Close" title="Close">
+                <span class="material-symbols-outlined">close</span>
+            </button>
             <h3>How LexDex Works</h3>
-            <p><strong>Goal:</strong> Type the shown word and land near the target WPM.</p>
-            <p><strong>Stars:</strong> More stars means a longer, rarer word.</p>
-            <p><strong>Conditions (Trials cards):</strong> Better first-try clears = better condition.</p>
-            <p><strong>Survival:</strong> Endless run, scaling difficulty, hearts matter.</p>
-            <p><strong>Trials:</strong> Beat 5 levels on a word to collect and improve it.</p>
+            
+            <div class="help-grid">
+                <div class="help-section help-core">
+                    <h4 class="help-section-title">Core Mechanics</h4>
+                    <div class="help-item">
+                        <span class="material-symbols-outlined">track_changes</span>
+                        <div class="help-text"><strong>Hit the Target:</strong> Type the word to land within the target <span style="color: var(--success-color);">WPM</span> window. It's about rhythm, not raw speed.</div>
+                    </div>
+                    <div class="help-item">
+                        <span class="material-symbols-outlined">style</span>
+                        <div class="help-text"><strong>Collect Word Cards:</strong> Hit the WPM target perfectly to capture words and expand your LexDex.</div>
+                    </div>
+                </div>
+
+                <div class="help-section help-modes">
+                    <h4 class="help-section-title">Game Modes</h4>
+                    <div class="help-item">
+                        <span class="material-symbols-outlined">favorite</span>
+                        <div class="help-text"><strong>Survival:</strong> Endless runs. Missing the target WPM or skipping a word costs a heart.</div>
+                    </div>
+                    <div class="help-item">
+                        <span class="material-symbols-outlined">military_tech</span>
+                        <div class="help-text"><strong>Trials:</strong> Master a single word by clearing it across 5 increasing difficulty levels.</div>
+                    </div>
+                    <div class="help-item">
+                        <span class="material-symbols-outlined">timer</span>
+                        <div class="help-text"><strong>Marathon:</strong> Clear as many words as possible before the clock runs out.</div>
+                    </div>
+                </div>
+
+                <div class="help-section help-collection">
+                    <h4 class="help-section-title">The LexDex</h4>
+                    <div class="help-item">
+                        <span class="material-symbols-outlined">star</span>
+                        <div class="help-text"><strong>Rarity:</strong> Longer, complex words have more stars.</div>
+                    </div>
+                    <div class="help-item">
+                        <span class="material-symbols-outlined">diamond</span>
+                        <div class="help-text"><strong>Condition:</strong> In Trials, clearing levels on your first try earns a better card condition (up to Mint!). In Survival and Marathon, the condition depends on the WPM you capture the word at.</div>
+                    </div>
+                </div>
+            </div>
+
             <div class="help-instruction">Press ESC or click outside to close</div>
         </div>
     </div>

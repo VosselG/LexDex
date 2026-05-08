@@ -59,11 +59,13 @@ const State = {
     wordsCleared: 0,
     runStartMs: 0,
     marathonLoopId: null,
+    perfectsScored: 0,
 
     resetRun() {
         this.room = 1;
         this.hearts = 3;
         this.targetWPM = 20;
+        this.perfectsScored = 0;
         this.successWindow = this.currentMode === "endless"
             ? 10
             : (this.currentMode === "marathon" ? 10 : 5);
@@ -264,6 +266,11 @@ const UI = {
         resultMarathonStats: document.getElementById("result-marathon-stats"),
         resultWordsCleared: document.getElementById("result-words-cleared"),
         resultTimeSurvived: document.getElementById("result-time-survived"),
+        resultEndlessStats: document.getElementById("result-endless-stats"),
+        resultRoomReached: document.getElementById("result-room-reached"),
+        resultPerfectsScored: document.getElementById("result-perfects-scored"),
+        resultShare: document.getElementById("result-share"),
+        shareBtn: document.getElementById("share-btn"),
         timerDisplay: document.getElementById("timer-display"),
         timeAddedFeedback: document.getElementById("time-added-feedback"),
         
@@ -273,6 +280,7 @@ const UI = {
         libraryCounter: document.getElementById("library-counter"),
         helpModal: document.getElementById("help-modal"),
         helpBtn: document.getElementById("help-btn"),
+        closeHelpBtn: document.getElementById("close-help-btn"),
         soundToggleBtn: document.getElementById("sound-toggle-btn"),
         soundToggleIcon: document.getElementById("sound-toggle-icon"),
         startOverlay: document.getElementById("start-overlay"),
@@ -394,27 +402,46 @@ const UI = {
 
         if (State.currentMode === "marathon" && status === "GAME OVER") {
             this.elements.resultWPM.style.display = "none";
+            this.elements.resultEndlessStats.style.display = "none";
             this.elements.resultMarathonStats.style.display = "block";
             this.elements.resultWordsCleared.textContent = `Words Cleared: ${State.wordsCleared}`;
-            
+
             const totalMs = Date.now() - State.runStartMs;
             const totalSec = Math.floor(totalMs / 1000);
             const mm = Math.floor(totalSec / 60).toString().padStart(2, '0');
             const ss = (totalSec % 60).toString().padStart(2, '0');
             this.elements.resultTimeSurvived.textContent = `Time Survived: ${mm}:${ss}`;
+
+            const shareText = `I just cleared ${State.wordsCleared} words and survived for ${mm}:${ss} on Marathon mode in LexDex! Can you beat my run?\n\nPlay here: https://vossel.ca/lexdex`;
+            this.elements.shareBtn.dataset.shareText = shareText;
+            this.elements.resultShare.style.display = "block";
+        } else if (State.currentMode === "endless" && status === "GAME OVER") {
+            this.elements.resultWPM.style.display = "none";
+            this.elements.resultMarathonStats.style.display = "none";
+            this.elements.resultEndlessStats.style.display = "block";
+            
+            this.elements.resultRoomReached.textContent = `Room Reached: ${State.room}`;
+            this.elements.resultPerfectsScored.textContent = `Perfects: ${State.perfectsScored}`;
+
+            const shareText = `I just reached Room ${State.room} with ${State.perfectsScored} perfects on Survival mode in LexDex! Can you beat my run?\n\nPlay here: https://vossel.ca/lexdex`;
+            this.elements.shareBtn.dataset.shareText = shareText;
+            this.elements.resultShare.style.display = "block";
         } else {
             this.elements.resultMarathonStats.style.display = "none";
+            if (this.elements.resultEndlessStats) this.elements.resultEndlessStats.style.display = "none";
+            if (this.elements.resultShare) this.elements.resultShare.style.display = "none";
         }
-    },
+        },
 
-    hideResult() {
+        hideResult() {
         this.elements.resultScreen.style.display = "none";
         this.elements.wordDisplay.style.display = "flex";
         this.elements.feedback.style.display = "block";
         this.elements.resultMarathonStats.style.display = "none";
+        if (this.elements.resultEndlessStats) this.elements.resultEndlessStats.style.display = "none";
+        if (this.elements.resultShare) this.elements.resultShare.style.display = "none";
         this.elements.resultWPM.style.display = "block";
-    },
-
+        },
     showFeedback(message, type) {
         this.elements.feedback.textContent = message;
         this.elements.feedback.className = ""; // Reset classes
@@ -832,6 +859,11 @@ const App = {
         if (!State.isStartGateOpen) return;
         UI.hideStartGate();
         this.unlockAudio();
+
+        if (!localStorage.getItem("lexdex_has_played")) {
+            localStorage.setItem("lexdex_has_played", "1");
+            UI.showHelp();
+        }
     },
 
     unlockAudio() {
@@ -986,6 +1018,10 @@ const App = {
                 UI.elements.helpBtn.onclick = () => UI.toggleHelp();
             }
 
+            if (UI.elements.closeHelpBtn) {
+                UI.elements.closeHelpBtn.onclick = () => UI.hideHelp();
+            }
+
             if (UI.elements.helpModal) {
                 UI.elements.helpModal.onclick = (e) => {
                     if (e.target === UI.elements.helpModal) {
@@ -1000,6 +1036,30 @@ const App = {
 
             if (UI.elements.startOverlay) {
                 UI.elements.startOverlay.onclick = () => this.beginSession();
+            }
+
+            if (UI.elements.shareBtn) {
+                UI.elements.shareBtn.onclick = () => {
+                    const text = UI.elements.shareBtn.dataset.shareText;
+                    if (text) {
+                        navigator.clipboard.writeText(text).then(() => {
+                            const textSpan = document.getElementById("share-btn-text");
+                            const iconSpan = UI.elements.shareBtn.querySelector(".material-symbols-outlined");
+                            
+                            textSpan.textContent = "Copied to clipboard";
+                            iconSpan.textContent = "check";
+                            UI.elements.shareBtn.classList.add("copied");
+                            
+                            setTimeout(() => {
+                                textSpan.textContent = "Share Results";
+                                iconSpan.textContent = "ios_share";
+                                UI.elements.shareBtn.classList.remove("copied");
+                            }, 2000);
+                        }).catch(err => {
+                            console.error('Failed to copy: ', err);
+                        });
+                    }
+                };
             }
 
             this.startNewRoom(true);
@@ -1051,6 +1111,7 @@ const App = {
                 State.resetRun();
                 State.lastResult = null;
                 State.word = Engine.getRandomWord();
+                State.runStartMs = 0;
                 if (State.currentMode === "marathon") {
                     State.wordsCleared = 0;
                     State.currentWordAttempts = 1;
@@ -1380,6 +1441,7 @@ const App = {
                 State.library[State.word] = { datePerfected: Date.now(), bestWPM: finalWPM };
                 State.saveLibrary();
                 State.room++;
+                State.perfectsScored++;
                 // Award a heart for perfect collection in Survival (endless)
                 if (State.currentMode === "endless") {
                     State.hearts = (typeof State.hearts === 'number') ? State.hearts + 1 : 1;

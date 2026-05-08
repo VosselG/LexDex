@@ -103,6 +103,45 @@ body, html {
 #result-wpm { font-size: 2rem; margin-bottom: 2rem; }
 #result-instruction { font-size: 1rem; opacity: 0.5; animation: pulse 2s infinite; }
 
+#result-marathon-stats, #result-endless-stats, #result-share {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+#result-words-cleared, #result-time-survived, #result-room-reached, #result-perfects-scored {
+    font-size: 1.5rem;
+}
+#result-words-cleared, #result-room-reached {
+    margin-bottom: 0.5rem;
+}
+
+#share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: transparent;
+    color: var(--correct-color, #fff);
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--correct-color, #fff);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 1rem;
+    transition: transform 0.2s, background 0.2s, color 0.2s;
+}
+#share-btn:hover:not(.copied) {
+    background: var(--correct-color, #fff);
+    color: #000;
+}
+#share-btn.copied {
+    background: var(--correct-color, #fff);
+    color: #000;
+}
+.share-icon, #share-btn-text {
+    pointer-events: none;
+}
+.share-icon {
+    font-size: 1.2rem;
+}
+
 #library-modal {
     position: fixed;
     top: 0;
@@ -775,29 +814,100 @@ body, html {
     animation: fadeIn 0.2s ease-out;
 }
 #help-card {
-    width: min(600px, 88vw);
+    width: min(750px, 90vw);
     background-color: rgba(17, 17, 17, 0.96);
     border: 1px solid var(--target-color);
     border-radius: 12px;
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.75);
-    padding: 1.5rem 1.7rem;
+    padding: 2rem 2.5rem;
+    position: relative;
+    max-height: 85vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+#close-help-btn {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    opacity: 0.6;
+}
+#close-help-btn:hover {
+    opacity: 1;
 }
 #help-card h3 {
     margin-top: 0;
-    margin-bottom: 1rem;
+    margin-bottom: 0.5rem;
     color: var(--success-color);
     letter-spacing: 0.08rem;
+    font-size: 1.5rem;
 }
-#help-card p {
-    margin: 0.45rem 0;
+.help-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+.help-section {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 1.25rem;
+    border-radius: 8px;
+}
+.help-section-title {
+    margin-top: 0;
+    margin-bottom: 1rem;
+    color: #8a8a8a;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 0.5rem;
+}
+.help-core {
+    grid-column: 1 / -1;
+}
+.help-item {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+    margin-bottom: 0.85rem;
+}
+.help-item:last-child {
+    margin-bottom: 0;
+}
+.help-item .material-symbols-outlined {
+    color: var(--correct-color);
+    font-size: 1.4rem;
+    margin-top: 0.1rem;
+    opacity: 0.8;
+}
+.help-text {
     color: #d9d9d9;
-    line-height: 1.35;
+    line-height: 1.4;
     font-size: 0.95rem;
 }
+.help-text strong {
+    color: var(--correct-color);
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 1.05rem;
+}
 .help-instruction {
-    margin-top: 1rem;
+    text-align: center;
     font-size: 0.8rem;
     color: #8a8a8a;
+    opacity: 0.7;
+}
+
+@media (max-width: 650px) {
+    .help-grid {
+        grid-template-columns: 1fr;
+    }
+    #help-card {
+        padding: 1.5rem;
+    }
 }
 
 @keyframes twinkle {

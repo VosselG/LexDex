@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.9.0] - 2026-05-08
+### Added
+- **Run Summaries (Survival):** The Game Over screen for Survival mode now displays a detailed run summary, including the highest "Room Reached" and total "Perfects Scored" during that specific run.
+- **Copy to Clipboard Sharing:** Replaced the hardcoded Twitter/X share button with a universal "Share Results" button. Clicking it instantly copies the detailed run summary (for both Marathon and Survival modes) directly to the user's clipboard for easy sharing anywhere. Includes visual confirmation ("Copied to clipboard").
+- **First-Time User Onboarding:** The "How LexDex Works" help modal now automatically opens for first-time players the moment they dismiss the initial "Click to begin" overlay. This state is tracked via `localStorage`.
+
+### Changed
+- **Help Modal Redesign:** Completely overhauled the "How to Play" modal. Replaced the dense bulleted text list with a clean, spaced-out CSS Grid layout featuring Material Symbol icons to visually separate core mechanics, game modes, and card collection rules.
+- **CSS Architecture:** Refactored multiple inline HTML styles introduced during recent feature additions into properly scoped selectors within `style.css`.
+
+### Files changed
+- [index.html](index.html)
+- [style.css](style.css)
+- [src/script.js](src/script.js)
+
 ## [v0.8.10] - 2026-05-06
 ### Changed
 - **Short Word WPM (Cadence-Based):** WPM for short words (≤3 letters) is now computed from average inter-key cadence intervals instead of word-duration/"effective length" heuristics, stabilizing 3-letter scoring and removing the high-WPM short-word cliff.

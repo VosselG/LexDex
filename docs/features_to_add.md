@@ -11,11 +11,12 @@
 - Mode 2 challenge flow is implemented (`Trials`): 5-level progression and collection logic.
 - Rarity system is implemented (star tiers, card gradients, HUD rarity coloring).
 - Lexicon expansion Step 1 is implemented (bulk expanded dictionary with rarity spread).
-
-## To Do
 - Make glowing a feature of the card's condition. So remove it from legendary.
 - A timed mode, where if you get it in the range of the correct wpm, time gets added based on how long the word is.
-- bring the target up under the word and move the too fast/slow above the word.
+
+## To Do
+- Make marathon mode move the target up by 1 wpm every time a word is cleared (right now it moves a bit too fast)
+- animate the hud when a card gets added to the lexdex.
 - Perks and upgrades during runs (e.g., "Second Chance", "Window Expansion").
 - Daily Challenge mode with synchronized daily seed/targets.
 - Daily leaderboard for global comparison.
