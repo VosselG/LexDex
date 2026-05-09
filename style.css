@@ -269,13 +269,120 @@ body, html {
 }
 
 #library-header.scrolled {
-    padding: 0.7rem var(--library-pad) 0.4rem;
+    padding: 0.7rem var(--library-pad) 1rem;
 }
 
 #library-header-left {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
     min-width: 0;
+}
+
+#library-sort-row {
+    display: inline-flex;
+    align-items: stretch; /* Match heights of children */
+    gap: 0.6rem;
+    opacity: 0.58;
+    transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#library-sort-row:hover,
+#library-sort-row:focus-within {
+    opacity: 0.95;
+}
+
+#library-sort-label {
+    display: flex;
+    align-items: center; /* Center label text vertically against stretched buttons */
+    font-size: 0.67rem;
+    letter-spacing: 0.08rem;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.lexdex-custom-select {
+    position: relative;
+    display: inline-flex;
+    user-select: none;
+}
+
+.lexdex-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 140px;
+    color: rgba(255, 255, 255, 0.82);
+    font-family: var(--font-family);
+    font-size: 0.72rem;
+    letter-spacing: 0.04rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    text-transform: uppercase;
+}
+
+.lexdex-select-trigger:hover {
+    background-color: rgba(255, 255, 255, 0.06); /* Reverted to transparent */
+    color: #fff;
+}
+
+.lexdex-custom-select.active .lexdex-select-trigger {
+    background-color: rgba(255, 255, 255, 0.08); /* Reverted to transparent */
+    color: #fff;
+}
+
+.select-arrow {
+    font-size: 1.1rem;
+    opacity: 0.5;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.lexdex-custom-select.active .select-arrow {
+    transform: rotate(180deg);
+    opacity: 0.9;
+}
+
+.lexdex-select-options {
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 0;
+    right: 0;
+    background: #000; /* KEPT: Fully opaque black for the dropdown list only */
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    z-index: 100;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-5px);
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.lexdex-custom-select.active .lexdex-select-options {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.lexdex-option {
+    padding: 0.5rem 0.7rem;
+    cursor: pointer;
+    font-size: 0.7rem;
+    letter-spacing: 0.03rem;
+    color: rgba(255, 255, 255, 0.6);
+    text-transform: uppercase;
+    transition: all 0.1s ease;
+}
+
+.lexdex-option:hover {
+    background-color: #111; /* Darken on hover */
+    color: #fff;
+}
+
+.lexdex-option.selected {
+    background-color: #222; /* Lighter when selected */
+    color: #fff;
 }
 
 #library-counter {
@@ -297,6 +404,10 @@ body, html {
     font-size: 0.8rem;
 }
 
+#library-header.scrolled #library-sort-row {
+    opacity: 0.48;
+}
+
 #library-panel h2 { 
     margin: 0; 
     font-size: 2.5rem; 
@@ -310,6 +421,34 @@ body, html {
 #library-header.scrolled #library-title {
     font-size: 1.8rem;
     text-shadow: none;
+}
+
+#lexdex-sort-order-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: auto; /* Allow stretch from parent */
+    width: 2.2rem;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.6);
+    border-radius: 0;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: none;
+}
+
+#lexdex-sort-order-btn:hover {
+    background-color: rgba(255, 255, 255, 0.06); /* Reverted to transparent */
+    color: #fff;
+}
+
+#lexdex-sort-order-btn:active {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+#lexdex-sort-order-btn span {
+    font-size: 1.1rem;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 #library-list {
@@ -712,6 +851,7 @@ body, html {
 .time-feedback {
     position: absolute;
     top: -2rem;
+    left: 50%;
     font-size: 1.5rem;
     font-weight: bold;
     color: var(--success-color);
@@ -876,7 +1016,6 @@ body, html {
 }
 .utility-btn:hover {
     color: var(--correct-color);
-    transform: scale(1.08);
 }
 #sound-toggle-btn.muted {
     color: rgba(255, 255, 255, 0.65);

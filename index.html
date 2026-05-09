@@ -72,6 +72,24 @@
             <div id="library-header">
                 <div id="library-header-left">
                     <h2 id="library-title">LexDex</h2>
+                    <div id="library-sort-row">
+                        <label id="library-sort-label">Sort</label>
+                        <div class="lexdex-custom-select" id="custom-sort-dropdown">
+                            <div class="lexdex-select-trigger">
+                                <span id="current-sort-label">Alphabetical</span>
+                                <span class="material-symbols-outlined select-arrow">expand_more</span>
+                            </div>
+                            <div class="lexdex-select-options">
+                                <div class="lexdex-option" data-value="alphabetical">Alphabetical</div>
+                                <div class="lexdex-option" data-value="recent">Most Recent</div>
+                                <div class="lexdex-option" data-value="rarity">By Rarity</div>
+                                <div class="lexdex-option" data-value="condition">By Condition</div>
+                            </div>
+                        </div>
+                        <button id="lexdex-sort-order-btn" class="utility-btn" aria-label="Toggle Sort Order" title="Toggle Sort Order">
+                            <span class="material-symbols-outlined">arrow_upward</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div id="library-counter">Collected: 0/0</div>

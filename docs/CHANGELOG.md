@@ -2,6 +2,52 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.9.21] - 2026-05-09
+### Changed
+- **Unified Sorting Engine:** Refactored the library sorting logic to handle discovery status dynamically based on the active sort mode:
+  - **Global Mix:** Alphabetical and Rarity modes now mix discovered and undiscovered cards together, providing a global view of collection progress.
+  - **Segmented Priority:** Most Recent and Condition modes maintain the "Discovered First" rule, keeping your achievements at the top of the list.
+- **Deterministic Sort Fallbacks:** Enhanced sorting stability with multi-tier fallbacks (e.g., Condition ➔ Rarity ➔ Alphabetical) to ensure a consistent UI.
+- **Interaction Stability:** Reverted the background and scaling changes for the sorting buttons while keeping the options list fully opaque for optimal legibility.
+
+## [v0.9.20] - 2026-05-09
+### Changed
+- **Sort UI Structural Refinement:** Restructured the sorting row DOM to make the order toggle a sibling of the custom dropdown. This stabilizes the layout and ensures the options list width perfectly matches the dropdown trigger.
+- **Precision Alignment:** Applied `stretch` alignment to the sorting row, forcing the dropdown and toggle button to maintain identical heights for a cleaner "control strip" look.
+- **Aesthetic Restoration:** Restored sharp tactical borders and semi-transparent backgrounds to the sorting components, solidifying their "Tech-Noir" visual identity.
+
+## [v0.9.19] - 2026-05-09
+### Added
+- **Library Sort Order Toggle:** Added a tactile button to the right of the sorting dropdown to toggle between Ascending and Descending orders.
+- **Custom Direction Definitions:** Implemented specific "Ascending" definitions for each sort mode:
+  - **Alphabetical:** A -> Z (Asc) / Z -> A (Desc)
+  - **Most Recent:** Newest -> Oldest (Asc) / Oldest -> Newest (Desc)
+  - **Rarity:** Least Rare -> Most Rare (Asc) / Most Rare -> Least Rare (Desc)
+  - **Condition:** Poor -> Mint (Asc) / Mint -> Poor (Desc)
+- **Visual Feedback:** The toggle button features a directional arrow and follows the "Tech-Noir" monochromatic styling with square edges.
+
+## [v0.9.18] - 2026-05-09
+### Added
+- **Custom Tactical Dropdown:** Replaced the native HTML select with a fully custom, div-based dropdown component. This allows for:
+  - **Perfectly Square Edges:** 0px border-radius on all components, including the popup list.
+  - **Monochromatic Styling:** A "dark-on-dark" stealth theme that strictly avoids gold accents in the sorting menu.
+  - **Custom Interaction Logic:** Options now darken on hover and lighten when selected, with a smooth backdrop-blur on the container.
+- **Improved UX:** Integrated "click-outside" and `ESC` key logic for closing the custom dropdown, ensuring it behaves like a native application component.
+
+## [v0.9.17] - 2026-05-09
+### Added
+- **Tactical Sort UI:** Refined the Library Sorting dropdown into a high-fidelity component. It now features a custom `lexdex-select-wrapper` with a sharp tech-gray border, monospace typography, and a signature gold glow on hover/focus to match the game's aesthetic.
+- **Custom Chevron:** Integrated a Material Symbol arrow into the sorting control for consistent cross-browser styling.
+
+## [v0.9.16] - 2026-05-09
+### Added
+- **Dedicated Game Over Audio Cue:** Added a distinct procedural `gameOver` sound so end-of-run states have their own sonic identity.
+
+### Changed
+- **Game Over Audio Routing:** True `GAME OVER` states now trigger `playGameOver` instead of reusing the generic failure cue:
+  - Survival when hearts hit 0 (including skip-to-zero).
+  - Marathon when timer reaches 0.
+
 ##[v0.9.15] - 2026-05-09
 ### Added
 - **Help Modal Example Card:** Added a 3rd column to the Help Modal featuring a fully interactive, 3D-tilting Example Card (Uncommon, Good condition) to visually demonstrate LexDex features.

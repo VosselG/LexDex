@@ -48,6 +48,17 @@
                         { frequency: 140, time: 0.2, duration: 0.085, gainMul: 1 }
                     ]
                 },
+                gameOver: {
+                    gain: 0.95,
+                    cooldownMs: 300,
+                    waveform: "triangle",
+                    envelope: { attack: 0.004, decay: 0.12, sustain: 0.58, release: 0.2 },
+                    tones: [
+                        { frequency: 220, time: 0, duration: 0.16, gainMul: 1 },
+                        { frequency: 164.81, time: 0.12, duration: 0.2, gainMul: 1 },
+                        { frequency: 110, time: 0.28, duration: 0.42, gainMul: 0.9 }
+                    ]
+                },
                 success: {
                     gain: 0.7,
                     cooldownMs: 120,
@@ -326,6 +337,9 @@
         },
         playFailure: function () {
             AudioSystem.playCue("failure");
+        },
+        playGameOver: function () {
+            AudioSystem.playCue("gameOver");
         },
         playSuccess: function () {
             AudioSystem.playCue("success");

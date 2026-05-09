@@ -219,7 +219,7 @@ const Engine = {
     },
 
     getConditionLabel(tier) {
-        const labels = ["Poor", "Worn", "Good", "Excellent", "Near Mint", "Mint Condition"];
+        const labels = ["Poor", "Worn", "Good", "Excellent", "Near Mint", "Mint"];
         return labels[tier] || "Unknown";
     },
 
@@ -247,11 +247,9 @@ const Engine = {
             State.targetWPM += Math.floor(Math.random() * 3) + 1; // +1 to +3 WPM
             State.successWindow = Math.max(1, 10 - Math.floor((State.room - 1) / 5));
         } else if (State.currentMode === "marathon") {
-            // Marathon: larger base window (10) that decreases by 1 every 10 cleared words
             State.targetWPM += 1; // +1 WPM per word
-            // Use `wordsCleared` (number of successfully cleared words) so the window
-            // reduces as the player progresses through marathon mode.
-            State.successWindow = Math.max(1, 10 - Math.floor(State.wordsCleared / 10));
+            // Keep Marathon's target window fixed for consistent pacing.
+            State.successWindow = 10;
         } else {
             // Fallback for other modes (preserve previous behavior)
             State.targetWPM += Math.floor(Math.random() * 4) + 2; // +2 to +5 WPM
@@ -720,6 +718,9 @@ const UI = {
         libraryList: document.getElementById("library-list"),
         libraryTitle: document.getElementById("library-title"),
         libraryCounter: document.getElementById("library-counter"),
+        customSortDropdown: document.getElementById("custom-sort-dropdown"),
+        currentSortLabel: document.getElementById("current-sort-label"),
+        sortOptions: document.querySelectorAll(".lexdex-option"),
         helpModal: document.getElementById("help-modal"),
         helpBtn: document.getElementById("help-btn"),
         closeHelpBtn: document.getElementById("close-help-btn"),
@@ -817,7 +818,13 @@ const UI = {
     },
 
     showTimeFeedback(secondsAdded) {
-        this.elements.timeAddedFeedback.textContent = `+${secondsAdded}s`;
+        const numericSeconds = Number(secondsAdded) || 0;
+        const roundedSeconds = Math.round(numericSeconds * 10) / 10;
+        const displaySeconds = Number.isInteger(roundedSeconds)
+            ? roundedSeconds.toString()
+            : roundedSeconds.toFixed(1).replace(/\.0$/, "");
+
+        this.elements.timeAddedFeedback.textContent = `+${displaySeconds}s`;
         this.elements.timeAddedFeedback.classList.remove("float-animation");
         this.elements.timeAddedFeedback.style.display = "block";
         // Trigger reflow to restart animation
@@ -1357,17 +1364,81 @@ const UI = {
         this.elements.enlargedOverlay.classList.remove("active");
     },
 
+    getSortedLibraryWords(words) {
+        const safeWords = Array.isArray(words) ? words.filter(Boolean) : [];
+        const sortMode = (typeof App.getLibrarySort === "function")
+            ? App.getLibrarySort()
+            : "alphabetical";
+        const dir = App.librarySortDirection || "asc";
+        const dirMult = (dir === "asc") ? 1 : -1;
+
+        const entries = safeWords.map((word) => {
+            const data = State.library[word];
+            const discovered = !!data;
+            return {
+                word,
+                data,
+                discovered,
+                discoveredAt: discovered && Number.isFinite(data.datePerfected) ? data.datePerfected : 0,
+                rarity: Engine.getWordRarity(word).stars,
+                condition: discovered ? Engine.getVisualCondition(data) : -1
+            };
+        });
+
+        const alphaCompare = (a, b) => a.word.localeCompare(b.word) * dirMult;
+        
+        const discoveredFirstCompare = (a, b) => {
+            if (a.discovered === b.discovered) return 0;
+            return a.discovered ? -1 : 1;
+        };
+
+        entries.sort((a, b) => {
+            // 1. Determine if this mode requires Segmented Priority (Discovered First)
+            const isSegmented = sortMode === "recent" || sortMode === "condition";
+
+            if (isSegmented) {
+                // Force discovered to top (This logic is NOT affected by dirMult)
+                const discOrder = discoveredFirstCompare(a, b);
+                if (discOrder !== 0) return discOrder;
+            }
+
+            // 2. Apply Mode-Specific Logic with Direction Support
+            if (sortMode === "recent") {
+                // Ascending = Newest First (Current -> Past)
+                // Newest has higher timestamp, so (b - a) * 1 is newest first.
+                return (b.discoveredAt - a.discoveredAt) * dirMult || alphaCompare(a, b);
+            }
+
+            if (sortMode === "rarity") {
+                // Ascending = Common First (1 -> 5 stars)
+                return (a.rarity - b.rarity) * dirMult || alphaCompare(a, b);
+            }
+
+            if (sortMode === "condition") {
+                // Ascending = Poor First (0 -> 5 condition)
+                return (a.condition - b.condition) * dirMult || (a.rarity - b.rarity) * dirMult || alphaCompare(a, b);
+            }
+
+            // Default: Alphabetical A -> Z
+            return alphaCompare(a, b);
+        });
+
+        return entries.map((entry) => entry.word);
+    },
+
     renderLibrary() {
         this.stopAllCardScrambles();
         this.resetAllMiniTilts();
 
-        const modeName = State.currentMode === "endless" ? "Survival" : "Trials";
+        const modeName = State.currentMode === "endless"
+            ? "Survival"
+            : (State.currentMode === "marathon" ? "Marathon" : "Trials");
         this.elements.libraryTitle.textContent = `LexDex: ${modeName}`;
         this.elements.libraryList.innerHTML = "";
 
         const words = [...new Set(Config.dictionary.map((item) => item.word))]
-            .filter(Boolean)
-            .sort((a, b) => a.localeCompare(b));
+            .filter(Boolean);
+        const sortedWords = this.getSortedLibraryWords(words);
         const discoveredCount = words.reduce((count, w) => count + (State.library[w] ? 1 : 0), 0);
 
         if (this.elements.libraryCounter) {
@@ -1379,7 +1450,7 @@ const UI = {
             return;
         }
 
-        words.forEach(w => {
+        sortedWords.forEach(w => {
             const rarity = Engine.getWordRarity(w);
             const data = State.library[w];
             const isDiscovered = !!data;
@@ -1430,6 +1501,73 @@ const UI = {
 const App = {
     audioUnlocked: false,
     isMuted: false,
+    librarySort: "alphabetical",
+    librarySortDirection: "asc",
+    librarySortStorageKey: "lexdex_library_sort",
+    librarySortDirectionStorageKey: "lexdex_library_sort_direction",
+
+    normalizeLibrarySort(sortValue) {
+        const normalized = (sortValue || "").toLowerCase();
+        const allowed = ["alphabetical", "recent", "rarity", "condition"];
+        return allowed.includes(normalized) ? normalized : "alphabetical";
+    },
+
+    getLibrarySort() {
+        return this.normalizeLibrarySort(this.librarySort);
+    },
+
+    setLibrarySort(sortValue) {
+        const normalized = this.normalizeLibrarySort(sortValue);
+        this.librarySort = normalized;
+        localStorage.setItem(this.librarySortStorageKey, normalized);
+        this.updateCustomSortUI();
+        return normalized;
+    },
+
+    toggleSortDirection() {
+        this.librarySortDirection = this.librarySortDirection === "asc" ? "desc" : "asc";
+        localStorage.setItem(this.librarySortDirectionStorageKey, this.librarySortDirection);
+        this.updateCustomSortUI();
+        if (State.isLibraryOpen) {
+            UI.renderLibrary();
+        }
+    },
+
+    loadLibrarySort() {
+        const savedSort = localStorage.getItem(this.librarySortStorageKey);
+        this.librarySort = this.normalizeLibrarySort(savedSort);
+
+        const savedDir = localStorage.getItem(this.librarySortDirectionStorageKey);
+        this.librarySortDirection = (savedDir === "desc") ? "desc" : "asc";
+
+        this.updateCustomSortUI();
+    },
+
+    updateCustomSortUI() {
+        if (UI.elements.currentSortLabel) {
+            const labels = {
+                alphabetical: "Alphabetical",
+                recent: "Most Recent",
+                rarity: "By Rarity",
+                condition: "By Condition"
+            };
+            UI.elements.currentSortLabel.textContent = labels[this.librarySort] || "Alphabetical";
+        }
+
+        if (UI.elements.sortOptions) {
+            UI.elements.sortOptions.forEach(opt => {
+                opt.classList.toggle("selected", opt.dataset.value === this.librarySort);
+            });
+        }
+
+        const orderBtn = document.getElementById("lexdex-sort-order-btn");
+        if (orderBtn) {
+            const icon = orderBtn.querySelector(".material-symbols-outlined");
+            if (icon) {
+                icon.textContent = this.librarySortDirection === "asc" ? "arrow_upward" : "arrow_downward";
+            }
+        }
+    },
 
     normalizeMode(modeName) {
         const normalized = (modeName || "").toLowerCase();
@@ -1538,6 +1676,22 @@ const App = {
             : Math.max(1, word.length - 2);
 
         return Engine.calculateWPM(effectiveLength, durationMs);
+    },
+
+    getMarathonTimeRewardScale(nowMs = Date.now()) {
+        // Reward stays at 100% until 1:00 elapsed, then linearly decays to 10% by 10:00.
+        const decayStartMs = 60_000;
+        const decayEndMs = 600_000;
+        const minScale = 0.1;
+
+        if (!State.runStartMs || State.runStartMs <= 0) return 1;
+
+        const elapsedMs = Math.max(0, nowMs - State.runStartMs);
+        if (elapsedMs <= decayStartMs) return 1;
+        if (elapsedMs >= decayEndMs) return minScale;
+
+        const t = (elapsedMs - decayStartMs) / (decayEndMs - decayStartMs);
+        return 1 - (t * (1 - minScale));
     },
 
     getNearEndIdleLimitMs() {
@@ -1682,8 +1836,6 @@ const App = {
             // Survival: lose one heart and advance to next word (no collection)
             State.hearts = Math.max(0, State.hearts - 1);
             UI.renderHUD();
-            this.playAudioCue("playFailure");
-            UI.showFeedback("Skipped", "error");
 
             if (State.hearts <= 0) {
                 // Game over
@@ -1694,10 +1846,14 @@ const App = {
                     State.animationFrameId = null;
                 }
                 UI.updatePaceFeedback(0);
+                this.playAudioCue("playGameOver");
                 State.isResultScreen = true;
                 UI.showResult("GAME OVER", null);
                 return;
             }
+
+            this.playAudioCue("playFailure");
+            UI.showFeedback("Skipped", "error");
 
             // Mark as failed so difficulty doesn't increase on next word
             State.lastResult = "FAILED";
@@ -1741,6 +1897,7 @@ const App = {
     init() {
         State.loadLibrary();
         this.loadSettings();
+        this.loadLibrarySort();
 
         const savedSkips = localStorage.getItem("lexdex_trials_skips");
         if (savedSkips !== null) {
@@ -1823,6 +1980,39 @@ const App = {
 
             if (UI.elements.libraryPanel) {
                 UI.elements.libraryPanel.addEventListener("scroll", () => UI.updateHeaderScroll());
+            }
+
+            if (UI.elements.customSortDropdown) {
+                const dropdown = UI.elements.customSortDropdown;
+                const trigger = dropdown.querySelector(".lexdex-select-trigger");
+
+                trigger.onclick = (e) => {
+                    e.stopPropagation();
+                    dropdown.classList.toggle("active");
+                };
+
+                UI.elements.sortOptions.forEach(opt => {
+                    opt.onclick = (e) => {
+                        e.stopPropagation();
+                        const val = opt.dataset.value;
+                        this.setLibrarySort(val);
+                        dropdown.classList.remove("active");
+                        if (State.isLibraryOpen) {
+                            UI.renderLibrary();
+                        }
+                    };
+                });
+
+                document.addEventListener("click", () => {
+                    dropdown.classList.remove("active");
+                });
+
+                const orderBtn = document.getElementById("lexdex-sort-order-btn");
+                if (orderBtn) {
+                    orderBtn.onclick = () => {
+                        this.toggleSortDirection();
+                    };
+                }
             }
 
             if (UI.elements.helpBtn) {
@@ -2227,7 +2417,7 @@ const App = {
             State.marathonLoopId = null;
         }
         UI.updatePaceFeedback(0);
-        this.playAudioCue("playFailure");
+        this.playAudioCue("playGameOver");
         State.isResultScreen = true;
         UI.showResult("GAME OVER", null);
     },
@@ -2236,7 +2426,6 @@ const App = {
         State.isComplete = true;
         State.lastResult = "FAILED";
         State.hasFailedCurrentLevel = true;
-        this.playAudioCue("playFailure");
         
         if (State.animationFrameId) {
             cancelAnimationFrame(State.animationFrameId);
@@ -2254,9 +2443,11 @@ const App = {
             UI.renderHUD();
             
             if (State.hearts <= 0) {
+                this.playAudioCue("playGameOver");
                 State.isResultScreen = true;
                 UI.showResult("GAME OVER", wpm);
             } else {
+                this.playAudioCue("playFailure");
                 UI.showFeedback(reason ? reason : "Failed", "error");
                 State.timeoutId = setTimeout(() => {
                     State.resetTyping();
@@ -2266,6 +2457,7 @@ const App = {
                 }, 1000);
             }
         } else if (State.currentMode === "marathon") {
+            this.playAudioCue("playFailure");
             State.currentWordAttempts++;
             UI.renderHUD();
             UI.showFeedback(reason ? reason : "Failed", "error");
@@ -2277,6 +2469,7 @@ const App = {
             }, 1000);
         } else {
             // Mastery Mode handles failures safely without Game Over
+            this.playAudioCue("playFailure");
             UI.renderHUD();
             UI.showFeedback(reason ? reason : "Failed", "error");
             State.timeoutId = setTimeout(() => {
@@ -2383,10 +2576,12 @@ const App = {
             this.pauseMarathonTimer();
             
             const multiplier = State.currentWordAttempts === 1 ? 3 : (State.currentWordAttempts === 2 ? 2 : 1);
-            const timeAddedMs = State.word.length * multiplier * 1000;
+            const baseTimeAddedMs = State.word.length * multiplier * 1000;
+            const rewardScale = this.getMarathonTimeRewardScale();
+            const timeAddedMs = baseTimeAddedMs * rewardScale;
             State.marathonRemainingTime += timeAddedMs;
             
-            UI.showTimeFeedback(Math.floor(timeAddedMs / 1000));
+            UI.showTimeFeedback(timeAddedMs / 1000);
             State.currentWordAttempts = 1;
             
             State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
