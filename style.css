@@ -141,18 +141,45 @@ body, html {
 .share-icon {
     font-size: 1.2rem;
 }
-
-#library-modal {
+/* Modal System */
+#library-modal, #help-modal, #enlarged-card-overlay {
     position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     background-color: rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(4px);
     z-index: 20;
-    animation: fadeIn 0.2s ease-out;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    
+    /* Default (Hidden) State */
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
 }
+
+#help-modal { z-index: 40; background-color: rgba(0, 0, 0, 0.8); }
+#enlarged-card-overlay { z-index: 30; background-color: rgba(0, 0, 0, 0.5); }
+
+/* Active State */
+#library-modal.active, #help-modal.active, #enlarged-card-overlay.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+#library-panel, #help-card, #enlarged-card-container {
+    /* Default (Hidden) State: Scaled down */
+    transform: scale(0.9) translateY(10px);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.active #library-panel, .active #help-card, .active #enlarged-card-container {
+    /* Active State: Scaled up */
+    transform: scale(1) translateY(0);
+}
+
 #library-panel {
     position: absolute;
     top: 10%;
@@ -163,11 +190,25 @@ body, html {
     backdrop-filter: blur(10px);
     box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
     border: 1px solid var(--target-color);
-    border-radius: 0;
-    padding: 3rem;
+    border-radius: 12px;
+    padding: 2.5rem;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
+}
+
+#help-card {
+    width: min(750px, 90vw);
+    background-color: rgba(17, 17, 17, 0.96);
+    border: 1px solid var(--target-color);
+    border-radius: 12px;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.75);
+    padding: 2rem 2.5rem;
+    position: relative;
+    max-height: 85vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
 }
 #library-header {
     display: flex;
@@ -922,9 +963,16 @@ body, html {
 
 /* UI Juice Animations */
 @keyframes float-up-fade {
-    0% { opacity: 0; transform: translate(-50%, 0); }
-    20% { opacity: 1; }
-    100% { opacity: 0; transform: translate(-50%, -40px); }
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); }
+    30% { opacity: 1; transform: translate(-50%, -10px) scale(1.2); }
+    50% { opacity: 1; transform: translate(-50%, -15px) scale(1.0); }
+    100% { opacity: 0; transform: translate(-50%, -40px) scale(1.0); }
+}
+
+@keyframes feedback-pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.2); filter: brightness(1.4); }
+    100% { transform: scale(1); }
 }
 
 @keyframes ui-flash-gold {

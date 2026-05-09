@@ -365,7 +365,10 @@ const UI = {
             this.elements.room.textContent = `Level ${State.masteryLevel}/5`;
             const range = Config.masteryLevels[State.masteryLevel];
             this.elements.target.textContent = `Target: ${range.min}-${range.max} WPM`;
-            if (this.elements.skipButton) this.elements.skipButton.textContent = `Space = Skip (${State.trialsSkips}/5)`;
+            if (this.elements.skipButton) {
+                this.elements.skipButton.textContent = `Space = Skip (${State.trialsSkips}/5)`;
+                this.elements.skipButton.title = "Press Space to skip current word (+1 skip every 5 minutes!)";
+            }
         } else if (State.currentMode === "marathon") {
             this.elements.hearts.style.display = "none";
             this.elements.timerDisplay.style.display = "inline";
@@ -491,6 +494,11 @@ const UI = {
         } else if (type === "perfect") {
             this.elements.feedback.classList.add("feedback-perfect");
         }
+
+        // UI Juice: Pop the feedback text
+        this.elements.feedback.classList.remove("feedback-pop");
+        void this.elements.feedback.offsetWidth; // Force reflow
+        this.elements.feedback.classList.add("feedback-pop");
     },
 
     updatePaceFeedback(closeness) {
@@ -514,11 +522,11 @@ const UI = {
         State.isLibraryOpen = !State.isLibraryOpen;
         if (State.isLibraryOpen) {
             if (typeof App.pauseMarathonTimer === 'function') App.pauseMarathonTimer();
-            this.elements.libraryModal.style.display = "flex";
+            this.elements.libraryModal.classList.add("active");
             this.renderLibrary();
         } else {
             this.stopAllCardScrambles();
-            this.elements.libraryModal.style.display = "none";
+            this.elements.libraryModal.classList.remove("active");
             this.hideEnlargedCard(); // Ensure overlay is hidden if modal closes
             if (typeof App.resumeMarathonTimer === 'function') App.resumeMarathonTimer();
         }
@@ -564,12 +572,12 @@ const UI = {
     showHelp() {
         State.isHelpOpen = true;
         if (typeof App.pauseMarathonTimer === 'function') App.pauseMarathonTimer();
-        this.elements.helpModal.style.display = "flex";
+        this.elements.helpModal.classList.add("active");
     },
 
     hideHelp() {
         State.isHelpOpen = false;
-        this.elements.helpModal.style.display = "none";
+        this.elements.helpModal.classList.remove("active");
         if (typeof App.resumeMarathonTimer === 'function') App.resumeMarathonTimer();
     },
 
@@ -695,11 +703,11 @@ const UI = {
             container.style.setProperty('--mouse-y', '50%');
         };
     
-        this.elements.enlargedOverlay.style.display = "flex";
+        this.elements.enlargedOverlay.classList.add("active");
     },
 
     hideEnlargedCard() {
-        this.elements.enlargedOverlay.style.display = "none";
+        this.elements.enlargedOverlay.classList.remove("active");
         this.elements.enlargedContainer.style.transform = "";
     },
 
@@ -1205,6 +1213,7 @@ const App = {
         
         State.currentMode = modeName;
         State.loadLibrary();
+        State.lastResult = null; // Clear state on mode switch
         
         let loadedState = false;
         if (modeName === "endless" || modeName === "marathon") {
@@ -1244,7 +1253,7 @@ const App = {
                 }
             } else {
                 const oldWPM = State.targetWPM;
-                if (State.lastResult !== "FAILED") {
+                if (State.lastResult === "SUCCESS") {
                     // Progression: Word was cleared successfully
                     if (State.currentMode === "endless") {
                         State.room++;
@@ -1277,7 +1286,7 @@ const App = {
                 State.saveTrialsState();
             } else {
                 // Progression logic for Mastery (Level 1->2, etc.)
-                if (State.lastResult !== "FAILED") {
+                if (State.lastResult === "SUCCESS") {
                     if (State.masteryLevel < 5) {
                         State.masteryLevel++;
                         UI.renderHUD();

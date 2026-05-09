@@ -63,10 +63,10 @@
         <span id="timer-display" style="display: none;">01:00</span>
         <span id="target-display">Target: 20 WPM (+/- 5)</span>
         <span id="rarity-display"></span>
-        <button id="skip-button" onclick="App.skipCurrentWord()" title="Press Space to skip current word">Space = Skip</button>
+        <button id="skip-button" onclick="App.skipCurrentWord()" title="Press Space to skip current word (+1 skip every 5 minutes!)">Space = Skip</button>
         <button id="instruction-display" onclick="UI.toggleLibrary()" title="Open LexDex Library">TAB = LexDex</button>
     </div>
-    <div id="library-modal" style="display: none;">
+    <div id="library-modal">
         <div id="library-panel">
             <div id="library-header">
                 <h2 id="library-title">LexDex</h2>
@@ -75,11 +75,11 @@
             <div id="library-list"></div>
             <div class="library-instruction">Press ESC or TAB to close</div>
         </div>
-        <div id="enlarged-card-overlay" style="display: none;">
+        <div id="enlarged-card-overlay">
             <div id="enlarged-card-container"></div>
         </div>
     </div>
-    <div id="help-modal" style="display: none;">
+    <div id="help-modal">
         <div id="help-card">
             <button id="close-help-btn" class="utility-btn" aria-label="Close" title="Close">
                 <span class="material-symbols-outlined">close</span>

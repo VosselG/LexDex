@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.9.11] - 2026-05-08
+### Added
+- **High-Fidelity HUD 'Pop' Animations:** Overhauled the visual feedback system for HUD particles and feedback text.
+  - **Symmetrical Scaling:** Feedback text (Success/Perfect/Miss) and floating particles (+1/-1) now perform a snappy, elastic "pop" animation using an ease-in then ease-out scaling curve.
+  - **Spring Overshoot:** Implemented a `cubic-bezier` overshoot effect, causing elements to briefly scale up to `1.2x` before settling, providing a more premium tactile feel.
+  - **Animation Refresh Logic:** Refactored `UI.showFeedback` to ensure the pop animation restarts reliably every time a new message is displayed.
+
+## [v0.9.10] - 2026-05-08
+### Added
+- **Smooth Modal Transitions:** Implemented high-fidelity entry and exit animations for all "pop-up" UI elements (Help, LexDex, and Enlarged Card).
+  - **Symmetrical Ease-In-Out:** Modals now gracefully scale up from `0.9` to `1.0` while fading in, and reverse the effect when closed.
+  - **Refined Physics:** Utilized a custom cubic-bezier curve to give the pop-ups a subtle, energetic overshoot feel.
+  - **State-Based UI:** Refactored the modal engine to use `opacity` and `visibility` instead of `display: none`, ensuring transitions are never cut short.
+
 ## [v0.9.9] - 2026-05-08
 ### Fixed
 - **Trials Reset Synchronization:** Fully synchronized the word-completion reset in Trials mode (Level 5 -> Level 1).
