@@ -180,16 +180,18 @@ body, html {
     transform: scale(1) translateY(0);
 }
 
-/* Enlarged Card: composed transform (modal open/close + 3D tilt vars) */
+/* Enlarged Card: composed transform (modal open/close + drag + 3D tilt vars) */
 #enlarged-card-container {
     --modal-scale: 0.9;
     --modal-ty: 10px;
+    --drag-x: 0px;
+    --drag-y: 0px;
     --rot-x: 0deg;
     --rot-y: 0deg;
     --tilt-scale: 1;
 
     transform: perspective(1000px)
-        translateY(var(--modal-ty))
+        translate3d(var(--drag-x), calc(var(--modal-ty) + var(--drag-y)), 0)
         scale(var(--modal-scale))
         rotateX(var(--rot-x))
         rotateY(var(--rot-y))
@@ -207,6 +209,13 @@ body, html {
 
 #enlarged-card-container.tilt-active {
     transition: none;
+}
+
+#enlarged-card-container {
+    --origin-x: 50%;
+    --origin-y: 50%;
+    transform-origin: var(--origin-x) var(--origin-y);
+    touch-action: none;
 }
 
 #library-panel {

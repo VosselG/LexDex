@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.9.12] - 2026-05-08
+### Added
+- **Smoother & Lighter Universal Lerping**: Optimized lerping for when cards 3d tilt. (big and small).
+
 ## [v0.9.11] - 2026-05-08
 ### Added
 - **High-Fidelity HUD 'Pop' Animations:** Overhauled the visual feedback system for HUD particles and feedback text.
