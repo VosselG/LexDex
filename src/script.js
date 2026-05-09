@@ -60,6 +60,7 @@ const State = {
     runStartMs: 0,
     marathonLoopId: null,
     perfectsScored: 0,
+    trialsSkips: 5,
 
     resetRun() {
         this.room = 1;
@@ -109,6 +110,33 @@ const State = {
     saveLibrary() {
         const key = `lexdex_library_${this.currentMode}`;
         localStorage.setItem(key, JSON.stringify(this.library));
+    },
+
+    saveTrialsState() {
+        if (this.currentMode !== "mastery") return;
+        localStorage.setItem("lexdex_trials_state", JSON.stringify({
+            word: this.word,
+            masteryLevel: this.masteryLevel,
+            firstTryCount: this.firstTryCount,
+            hasFailedCurrentLevel: this.hasFailedCurrentLevel
+        }));
+    },
+
+    loadTrialsState() {
+        const saved = localStorage.getItem("lexdex_trials_state");
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                if (parsed.word) {
+                    this.word = parsed.word;
+                    this.masteryLevel = parsed.masteryLevel || 1;
+                    this.firstTryCount = parsed.firstTryCount || 0;
+                    this.hasFailedCurrentLevel = !!parsed.hasFailedCurrentLevel;
+                    return true;
+                }
+            } catch(e) {}
+        }
+        return false;
     }
 };
 
@@ -220,7 +248,7 @@ const Engine = {
             State.successWindow = Math.max(1, 10 - Math.floor((State.room - 1) / 5));
         } else if (State.currentMode === "marathon") {
             // Marathon: larger base window (10) that decreases by 1 every 10 cleared words
-            State.targetWPM += Math.floor(Math.random() * 4) + 2; // +2 to +5 WPM
+            State.targetWPM += 1; // +1 WPM per word
             // Use `wordsCleared` (number of successfully cleared words) so the window
             // reduces as the player progresses through marathon mode.
             State.successWindow = Math.max(1, 10 - Math.floor(State.wordsCleared / 10));
@@ -273,6 +301,7 @@ const UI = {
         shareBtn: document.getElementById("share-btn"),
         timerDisplay: document.getElementById("timer-display"),
         timeAddedFeedback: document.getElementById("time-added-feedback"),
+        skipButton: document.getElementById("skip-button"),
         
         libraryModal: document.getElementById("library-modal"),
         libraryList: document.getElementById("library-list"),
@@ -329,17 +358,20 @@ const UI = {
             this.elements.room.textContent = `Room ${State.room}`;
             this.elements.hearts.textContent = "❤️".repeat(State.hearts) || "💔";
             this.elements.target.textContent = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
+            if (this.elements.skipButton) this.elements.skipButton.textContent = "Space = Skip";
         } else if (State.currentMode === "mastery") {
             this.elements.hearts.style.display = "none";
             this.elements.timerDisplay.style.display = "none";
             this.elements.room.textContent = `Level ${State.masteryLevel}/5`;
             const range = Config.masteryLevels[State.masteryLevel];
             this.elements.target.textContent = `Target: ${range.min}-${range.max} WPM`;
+            if (this.elements.skipButton) this.elements.skipButton.textContent = `Space = Skip (${State.trialsSkips}/5)`;
         } else if (State.currentMode === "marathon") {
             this.elements.hearts.style.display = "none";
             this.elements.timerDisplay.style.display = "inline";
             this.elements.room.textContent = `Cleared: ${State.wordsCleared}`;
             this.elements.target.textContent = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
+            if (this.elements.skipButton) this.elements.skipButton.textContent = "Space = Skip";
         }
 
         const rarity = Engine.getWordRarity(State.word);
@@ -571,6 +603,39 @@ const UI = {
         this.elements.soundToggleBtn.setAttribute("aria-label", isMuted ? "Enable sound" : "Mute sound");
         this.elements.soundToggleBtn.setAttribute("title", isMuted ? "Enable Sound" : "Mute Sound");
     },
+
+    triggerFlash(targetEl, flashClass) {
+        if (!targetEl) return;
+        
+        // 1. Clear all possible animation classes to ensure a clean slate
+        targetEl.classList.remove("flash-gold", "flash-red", "pulse-target", "pulse-glow");
+        
+        // 2. Force reflow
+        void targetEl.offsetWidth; 
+        
+        // 3. Wait for the next paint frame to re-add the class.
+        // This ensures the browser "notices" the removal and definitely restarts the animation.
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                targetEl.classList.add(flashClass);
+            });
+        });
+    },
+
+    showParticle(targetEl, text, colorClass) {
+        if (!targetEl) return;
+        const rect = targetEl.getBoundingClientRect();
+        const particle = document.createElement("div");
+        particle.className = `ui-particle ${colorClass}`;
+        particle.textContent = text;
+        
+        // Position centered above the element (horizontal centering handled by CSS translate(-50%))
+        particle.style.left = `${rect.left + rect.width / 2}px`;
+        particle.style.top = `${rect.top}px`;
+
+        document.body.appendChild(particle);
+        particle.onanimationend = () => particle.remove();
+    },
     
     showEnlargedCard(w) {
         const data = State.library[w];
@@ -601,24 +666,19 @@ const UI = {
             </div>
         `;
 
-        // Clear any old listeners by replacing the node, or just attaching. 
-        // A safer way is to just define it directly since it gets overwritten on each click?
-        // Actually, since we want to avoid memory leaks, let's attach the handlers via direct property assignment.
         const container = this.elements.enlargedContainer;
         
         container.onmousemove = (e) => {
             const rect = container.getBoundingClientRect();
-            // The center of a 3D rotated element's bounding box remains physically stable
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
             const deltaX = e.clientX - centerX;
             const deltaY = e.clientY - centerY;
 
-            // offsetWidth/Height are immune to CSS transforms, stopping the feedback loop
             const baseWidth = container.offsetWidth;
             const baseHeight = container.offsetHeight;
 
-            const rotateX = (deltaY / (baseHeight / 2)) * -15; // slightly less rotation for the big card
+            const rotateX = (deltaY / (baseHeight / 2)) * -15;
             const rotateY = (deltaX / (baseWidth / 2)) * 15;
 
             const xPercent = ((deltaX / baseWidth) + 0.5) * 100;
@@ -627,9 +687,10 @@ const UI = {
             container.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
             container.style.setProperty('--mouse-x', `${xPercent}%`);
             container.style.setProperty('--mouse-y', `${yPercent}%`);
-        };        
+        };
+
         container.onmouseleave = () => {
-            container.style.transform = '';
+            container.style.transform = "";
             container.style.setProperty('--mouse-x', '50%');
             container.style.setProperty('--mouse-y', '50%');
         };
@@ -639,6 +700,7 @@ const UI = {
 
     hideEnlargedCard() {
         this.elements.enlargedOverlay.style.display = "none";
+        this.elements.enlargedContainer.style.transform = "";
     },
 
     renderLibrary() {
@@ -902,9 +964,25 @@ const App = {
         const mode = State.currentMode;
 
         if (mode === "mastery") {
+            if (State.trialsSkips <= 0) {
+                this.playAudioCue("playFailure");
+                UI.showFeedback("No Skips Left!", "error");
+                return;
+            }
+
+            if (State.trialsSkips === 5) {
+                localStorage.setItem("lexdex_trials_last_update_time", Date.now());
+            }
+            State.trialsSkips--;
+            localStorage.setItem("lexdex_trials_skips", State.trialsSkips);
+            
+            // UI Juice: Skip used
+            UI.triggerFlash(UI.elements.skipButton, "flash-red");
+            UI.showParticle(UI.elements.skipButton, "-1 Skip", "red");
+
             // Trials: show skipped message then move to next word at Level 1 (no collection)
             this.playAudioCue("playFailure");
-            UI.showFeedback("Skipped", "error");
+            UI.showFeedback(`Skipped (${State.trialsSkips}/5 remaining)`, "error");
             // Reset mastery level so the next word begins at Level 1 (20-40 WPM)
             State.masteryLevel = 1;
             State.firstTryCount = 0;
@@ -976,6 +1054,47 @@ const App = {
     init() {
         State.loadLibrary();
         this.loadSettings();
+
+        const savedSkips = localStorage.getItem("lexdex_trials_skips");
+        if (savedSkips !== null) {
+            State.trialsSkips = parseInt(savedSkips, 10);
+            
+            if (State.trialsSkips < 5) {
+                const lastUpdate = parseInt(localStorage.getItem("lexdex_trials_last_update_time") || "0", 10);
+                if (lastUpdate > 0) {
+                    const elapsed = Date.now() - lastUpdate;
+                    const skipsEarned = Math.floor(elapsed / 300000);
+                    if (skipsEarned > 0) {
+                        State.trialsSkips = Math.min(5, State.trialsSkips + skipsEarned);
+                        localStorage.setItem("lexdex_trials_skips", State.trialsSkips);
+                        
+                        const newUpdateTime = lastUpdate + (skipsEarned * 300000);
+                        if (State.trialsSkips < 5) {
+                            localStorage.setItem("lexdex_trials_last_update_time", newUpdateTime);
+                        } else {
+                            localStorage.removeItem("lexdex_trials_last_update_time");
+                        }
+                    }
+                }
+            }
+        }
+
+        setInterval(() => {
+            if (State.trialsSkips < 5) {
+                const lastUpdate = parseInt(localStorage.getItem("lexdex_trials_last_update_time") || "0", 10);
+                if (lastUpdate > 0 && Date.now() - lastUpdate >= 300000) {
+                    State.trialsSkips++;
+                    localStorage.setItem("lexdex_trials_skips", State.trialsSkips);
+                    
+                    if (State.trialsSkips < 5) {
+                        localStorage.setItem("lexdex_trials_last_update_time", Date.now());
+                    } else {
+                        localStorage.removeItem("lexdex_trials_last_update_time");
+                    }
+                    UI.renderHUD();
+                }
+            }
+        }, 1000); // Check every second instead of 5 mins for better offline sync resolution
         
         // 1. Map data instantly
         Engine.loadDictionary();
@@ -1087,6 +1206,7 @@ const App = {
         State.currentMode = modeName;
         State.loadLibrary();
         
+        let loadedState = false;
         if (modeName === "endless" || modeName === "marathon") {
             State.resetRun();
             if (modeName === "marathon") {
@@ -1096,10 +1216,14 @@ const App = {
                 UI.renderTimer(60000);
             }
         } else if (modeName === "mastery") {
-            State.masteryLevel = 1;
+            loadedState = State.loadTrialsState();
+            if (!loadedState) {
+                State.masteryLevel = 1;
+            }
         }
 
-        this.startNewRoom(true);
+        // If we loaded an existing trials state, we don't want startNewRoom to generate a new word
+        this.startNewRoom(!loadedState);
     },
 
     startNewRoom(isNewRun = false) {
@@ -1119,16 +1243,51 @@ const App = {
                     UI.renderTimer(60000);
                 }
             } else {
+                const oldWPM = State.targetWPM;
                 if (State.lastResult !== "FAILED") {
+                    // Progression: Word was cleared successfully
+                    if (State.currentMode === "endless") {
+                        State.room++;
+                        UI.renderHUD();
+                        UI.triggerFlash(UI.elements.room, "pulse-glow");
+                    } else if (State.currentMode === "marathon") {
+                        State.wordsCleared++;
+                        UI.renderHUD();
+                        UI.triggerFlash(UI.elements.room, "pulse-glow");
+                    }
                     Engine.scaleDifficulty();
+                }
+                if (State.targetWPM !== oldWPM) {
+                    UI.renderHUD(); // Render again to show new target
+                    UI.triggerFlash(UI.elements.target, "pulse-glow");
                 }
                 State.word = Engine.getRandomWord();
             }
         } else if (State.currentMode === "mastery") {
-            if (isNewRun || State.masteryLevel === 1) {
+            if (isNewRun) {
+                // Word Reset: check if we just cleared Level 5
+                if (State.lastResult === "SUCCESS") {
+                    State.masteryLevel = 1;
+                    UI.renderHUD();
+                    UI.triggerFlash(UI.elements.room, "pulse-glow");
+                    UI.triggerFlash(UI.elements.target, "pulse-glow");
+                }
                 State.firstTryCount = 0;
                 State.word = Engine.getRandomWord();
+                State.saveTrialsState();
+            } else {
+                // Progression logic for Mastery (Level 1->2, etc.)
+                if (State.lastResult !== "FAILED") {
+                    if (State.masteryLevel < 5) {
+                        State.masteryLevel++;
+                        UI.renderHUD();
+                        UI.triggerFlash(UI.elements.room, "pulse-glow");
+                        UI.triggerFlash(UI.elements.target, "pulse-glow");
+                    }
+                }
+                State.saveTrialsState();
             }
+            State.lastResult = null; // Clear success state after use
         }
         
         State.resetTyping();
@@ -1141,8 +1300,10 @@ const App = {
         UI.hideResult();
         UI.elements.wordDisplay.className = "";
         UI.elements.feedback.className = "";
+        
         UI.renderTyping();
         UI.renderHUD();
+
         UI.elements.feedback.textContent = "";
         UI.updatePaceFeedback(0);
     },
@@ -1193,8 +1354,8 @@ const App = {
                 return;
             }
 
-            // Enter: skip current word via centralized handler
-            if (e.key === "Enter") {
+            // Space: skip current word via centralized handler
+            if (e.key === " ") {
                 e.preventDefault();
                 if (State.isStartGateOpen || State.isLibraryOpen || State.isHelpOpen) return;
                 if (State.isResultScreen || State.isComplete) return;
@@ -1202,7 +1363,7 @@ const App = {
                 return;
             }
 
-            // Spacebar: no special behavior during active play (preserve existing behavior)
+            // Enter: no special behavior during active play (preserve existing behavior)
             return;
         }
 
@@ -1381,6 +1542,11 @@ const App = {
         
         if (State.currentMode === "endless") {
             State.hearts--;
+            
+            // UI Juice: Heart loss
+            UI.triggerFlash(UI.elements.hearts, "flash-red");
+            UI.showParticle(UI.elements.hearts, "-1 ❤️", "red");
+            
             UI.renderHUD();
             
             if (State.hearts <= 0) {
@@ -1440,20 +1606,28 @@ const App = {
                 State.lastResult = "SUCCESS";
                 State.library[State.word] = { datePerfected: Date.now(), bestWPM: finalWPM };
                 State.saveLibrary();
-                State.room++;
                 State.perfectsScored++;
+
                 // Award a heart for perfect collection in Survival (endless)
                 if (State.currentMode === "endless") {
                     State.hearts = (typeof State.hearts === 'number') ? State.hearts + 1 : 1;
-                    UI.renderHUD();
+                    
+                    // UI Juice: Perfect collection & Heart gain
+                    UI.triggerFlash(UI.elements.hearts, "flash-gold");
+                    UI.showParticle(UI.elements.hearts, "+1 ❤️", "gold");
+                    
+                    const lexdexBtn = document.getElementById("instruction-display");
+                    UI.triggerFlash(lexdexBtn, "flash-gold");
+                    UI.showParticle(lexdexBtn, "+1 Collected", "gold");
                 }
+                
                 this.playAudioCue("playPerfect");
                 UI.showFeedback(`PERFECT! ${finalWPM} WPM (Collected) +1 Heart`, "perfect");
                 UI.updatePaceFeedback(1);
                 State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
             } else if (finalWPM >= minTarget && finalWPM <= maxTarget) {
                 State.lastResult = "SUCCESS";
-                State.room++;
+                
                 this.playAudioCue("playSuccess");
                 UI.showFeedback(
                     isExactTarget && !hasConsistentPace
@@ -1476,6 +1650,12 @@ const App = {
                 State.lastResult = "SUCCESS";
                 State.library[State.word] = { datePerfected: Date.now(), bestWPM: finalWPM };
                 State.saveLibrary();
+                
+                // UI Juice: Perfect collection
+                const lexdexBtn = document.getElementById("instruction-display");
+                UI.triggerFlash(lexdexBtn, "flash-gold");
+                UI.showParticle(lexdexBtn, "+1 Collected", "gold");
+
                 this.playAudioCue("playPerfect");
                 UI.showFeedback(`PERFECT! ${finalWPM} WPM (Collected)`, "perfect");
                 UI.updatePaceFeedback(1);
@@ -1497,7 +1677,6 @@ const App = {
 
             // Success processing
             this.pauseMarathonTimer();
-            State.wordsCleared++;
             
             const multiplier = State.currentWordAttempts === 1 ? 3 : (State.currentWordAttempts === 2 ? 2 : 1);
             const timeAddedMs = State.word.length * multiplier * 1000;
@@ -1540,16 +1719,28 @@ const App = {
                             condition: newCondition 
                         };
                         State.saveLibrary();
+
+                        // UI Juice: Collection
+                        const lexdexBtn = document.getElementById("instruction-display");
+                        UI.triggerFlash(lexdexBtn, "flash-gold");
+                        UI.showParticle(lexdexBtn, "+1 Collected", "gold");
+                    }
+
+                    if (State.trialsSkips < 5) {
+                        State.trialsSkips++;
+                        localStorage.setItem("lexdex_trials_skips", State.trialsSkips);
+                        
+                        // UI Juice: Skips gain
+                        UI.triggerFlash(UI.elements.skipButton, "flash-gold");
+                        UI.showParticle(UI.elements.skipButton, "+1 Skip", "gold");
                     }
                     
                     this.playAudioCue("playPerfect");
                     UI.showFeedback(`LEVEL 5 CLEARED! ${finalWPM} WPM (Collected)`, "perfect");
                     UI.updatePaceFeedback(1);
                     
-                    State.masteryLevel = 1;
                     State.timeoutId = setTimeout(() => this.startNewRoom(true), 1000);
                 } else {
-                    State.masteryLevel++;
                     this.playAudioCue("playSuccess");
                     UI.showFeedback(`Success! ${finalWPM} WPM`, "success");
                     UI.elements.wordDisplay.classList.add("success-flash");
