@@ -169,15 +169,44 @@ body, html {
     pointer-events: auto;
 }
 
-#library-panel, #help-card, #enlarged-card-container {
+#library-panel, #help-card {
     /* Default (Hidden) State: Scaled down */
     transform: scale(0.9) translateY(10px);
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.active #library-panel, .active #help-card, .active #enlarged-card-container {
+.active #library-panel, .active #help-card {
     /* Active State: Scaled up */
     transform: scale(1) translateY(0);
+}
+
+/* Enlarged Card: composed transform (modal open/close + 3D tilt vars) */
+#enlarged-card-container {
+    --modal-scale: 0.9;
+    --modal-ty: 10px;
+    --rot-x: 0deg;
+    --rot-y: 0deg;
+    --tilt-scale: 1;
+
+    transform: perspective(1000px)
+        translateY(var(--modal-ty))
+        scale(var(--modal-scale))
+        rotateX(var(--rot-x))
+        rotateY(var(--rot-y))
+        scale3d(var(--tilt-scale), var(--tilt-scale), var(--tilt-scale));
+
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#enlarged-card-overlay.active #enlarged-card-container {
+    --modal-scale: 1;
+    --modal-ty: 0px;
+}
+
+#enlarged-card-container.tilt-active {
+    transition: none;
 }
 
 #library-panel {
@@ -255,6 +284,11 @@ body, html {
     background-position: var(--mouse-x, 50%) var(--mouse-y, 50%);
     position: relative;
     overflow: hidden;
+}
+
+.library-card.tilt-active {
+    /* JS lerp loop is controlling transform every frame; avoid double-easing */
+    transition: box-shadow 0.4s, border-radius 0.3s, filter 0.3s;
 }
 
 /* Condition Tier Classes - Geometry & Ink Integrity */
@@ -343,7 +377,7 @@ body, html {
     15%, 100% { transform: translate(30%, 30%); }
 }
 
-.library-card:hover {
+.library-card:hover:not(.tilt-active) {
     transform: translateY(-4px);
     box-shadow: 0 12px 32px rgba(0,0,0,0.8);
 }
@@ -469,7 +503,8 @@ body, html {
     pointer-events: none;
     z-index: 2;
     opacity: 0.3;
-    transition: opacity 0.3s, background-position 0.4s ease;
+    /* Let the JS lerp system be the only smoothing; no background-position easing */
+    transition: opacity 0.3s;
 }
 .library-card:not(.undiscovered):hover::after {
     opacity: 0.5;
@@ -537,7 +572,8 @@ body, html {
         calc(var(--mouse-x) * 0.3) calc(var(--mouse-y) * -0.6);
     mix-blend-mode: color-dodge;
     animation: twinkle 4s ease-in-out infinite alternate;
-    transition: background-position 0.4s ease;
+    /* Let the JS lerp system be the only smoothing; no background-position easing */
+    transition: none;
 }
 
 .library-card.rarity-5:not(.undiscovered)::after {
@@ -568,7 +604,7 @@ body, html {
 }
 
 #enlarged-card-container.library-card:hover {
-    transform: none;
+    /* Keep composed transform for modal + tilt; only adjust styling */
     box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     cursor: default;
 }

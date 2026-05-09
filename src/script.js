@@ -278,6 +278,324 @@ const Engine = {
 const UI = {
     activeScrambles: new Map(),
 
+    enlargedTilt: {
+        active: false,
+        rafId: null,
+        lastTs: 0,
+
+        pointerInside: false,
+        resting: true,
+
+        // Current (rendered)
+        curRotX: 0,
+        curRotY: 0,
+        curScale: 1,
+        curMouseXPct: 50,
+        curMouseYPct: 50,
+
+        // Target (input)
+        tgtRotX: 0,
+        tgtRotY: 0,
+        tgtScale: 1,
+        tgtMouseXPct: 50,
+        tgtMouseYPct: 50,
+
+        // Tunables
+        maxTiltDeg: 15,
+        followSpeed: 7
+    },
+
+    startEnlargedTiltLoop() {
+        const container = this.elements.enlargedContainer;
+        const overlay = this.elements.enlargedOverlay;
+        const tilt = this.enlargedTilt;
+
+        if (!container || !overlay) return;
+        if (!overlay.classList.contains("active")) return;
+        if (tilt.rafId) return;
+
+        tilt.active = true;
+        tilt.lastTs = performance.now();
+
+        const step = (ts) => {
+            if (!tilt.active) {
+                tilt.rafId = null;
+                return;
+            }
+
+            if (!overlay.classList.contains("active")) {
+                this.stopEnlargedTiltLoop();
+                return;
+            }
+
+            const dt = Math.min(0.05, Math.max(0.001, (ts - tilt.lastTs) / 1000));
+            tilt.lastTs = ts;
+
+            // Frame-rate independent smoothing
+            const alpha = 1 - Math.exp(-tilt.followSpeed * dt);
+
+            tilt.curRotX += (tilt.tgtRotX - tilt.curRotX) * alpha;
+            tilt.curRotY += (tilt.tgtRotY - tilt.curRotY) * alpha;
+            tilt.curScale += (tilt.tgtScale - tilt.curScale) * alpha;
+            tilt.curMouseXPct += (tilt.tgtMouseXPct - tilt.curMouseXPct) * alpha;
+            tilt.curMouseYPct += (tilt.tgtMouseYPct - tilt.curMouseYPct) * alpha;
+
+            container.style.setProperty("--rot-x", `${tilt.curRotX.toFixed(3)}deg`);
+            container.style.setProperty("--rot-y", `${tilt.curRotY.toFixed(3)}deg`);
+            container.style.setProperty("--tilt-scale", `${tilt.curScale.toFixed(3)}`);
+            container.style.setProperty("--mouse-x", `${tilt.curMouseXPct.toFixed(2)}%`);
+            container.style.setProperty("--mouse-y", `${tilt.curMouseYPct.toFixed(2)}%`);
+
+            // Stop the loop when we're resting at neutral to save work
+            const rotErr = Math.max(
+                Math.abs(tilt.curRotX - tilt.tgtRotX),
+                Math.abs(tilt.curRotY - tilt.tgtRotY)
+            );
+            const scaleErr = Math.abs(tilt.curScale - tilt.tgtScale);
+            const mouseErr = Math.max(
+                Math.abs(tilt.curMouseXPct - tilt.tgtMouseXPct),
+                Math.abs(tilt.curMouseYPct - tilt.tgtMouseYPct)
+            );
+
+            const settled = rotErr < 0.05 && scaleErr < 0.002 && mouseErr < 0.2;
+
+            if (tilt.resting && !tilt.pointerInside && settled) {
+                container.classList.remove("tilt-active");
+                this.stopEnlargedTiltLoop();
+                return;
+            }
+
+            tilt.rafId = requestAnimationFrame(step);
+        };
+
+        tilt.rafId = requestAnimationFrame(step);
+    },
+
+    stopEnlargedTiltLoop() {
+        const tilt = this.enlargedTilt;
+        tilt.active = false;
+
+        if (tilt.rafId) {
+            cancelAnimationFrame(tilt.rafId);
+            tilt.rafId = null;
+        }
+    },
+
+    setEnlargedTiltTargetFromPointerEvent(e) {
+        const container = this.elements.enlargedContainer;
+        const tilt = this.enlargedTilt;
+        if (!container) return;
+
+        const rect = container.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const nx = Math.max(-1, Math.min(1, (x / rect.width) * 2 - 1));
+        const ny = Math.max(-1, Math.min(1, (y / rect.height) * 2 - 1));
+
+        tilt.tgtRotY = nx * tilt.maxTiltDeg;
+        tilt.tgtRotX = -ny * tilt.maxTiltDeg;
+
+        tilt.tgtScale = 1.02;
+        tilt.tgtMouseXPct = (x / rect.width) * 100;
+        tilt.tgtMouseYPct = (y / rect.height) * 100;
+
+        tilt.pointerInside = true;
+        tilt.resting = false;
+
+        container.classList.add("tilt-active");
+        this.startEnlargedTiltLoop();
+    },
+
+    setEnlargedTiltTargetsNeutral() {
+        const tilt = this.enlargedTilt;
+
+        tilt.tgtRotX = 0;
+        tilt.tgtRotY = 0;
+        tilt.tgtScale = 1;
+        tilt.tgtMouseXPct = 50;
+        tilt.tgtMouseYPct = 50;
+
+        tilt.pointerInside = false;
+        tilt.resting = true;
+
+        this.startEnlargedTiltLoop();
+    },
+
+    miniTilt: {
+        items: new Map(),
+        rafId: null,
+        lastTs: 0,
+
+        // Tunables (keep existing mini-card feel, just lerped)
+        maxTiltDeg: 20,
+        hoverScale: 1.05,
+
+        // Match enlarged card smoothing speed (user requested)
+        followSpeed: 7
+    },
+
+    ensureMiniTiltState(el) {
+        const map = this.miniTilt.items;
+        let state = map.get(el);
+
+        if (!state) {
+            state = {
+                // Current
+                curRotX: 0,
+                curRotY: 0,
+                curScale: 1,
+                curMouseXPct: 50,
+                curMouseYPct: 50,
+
+                // Target
+                tgtRotX: 0,
+                tgtRotY: 0,
+                tgtScale: 1,
+                tgtMouseXPct: 50,
+                tgtMouseYPct: 50,
+
+                returning: false
+            };
+            map.set(el, state);
+        }
+
+        return state;
+    },
+
+    cleanupMiniTiltElement(el) {
+        if (!el) return;
+        el.classList.remove("tilt-active");
+        el.style.transform = "";
+        el.style.zIndex = "";
+        el.style.setProperty("--mouse-x", "50%");
+        el.style.setProperty("--mouse-y", "50%");
+    },
+
+    startMiniTiltLoop() {
+        const tilt = this.miniTilt;
+        if (tilt.rafId) return;
+        if (!tilt.items || tilt.items.size === 0) return;
+
+        tilt.lastTs = performance.now();
+
+        const step = (ts) => {
+            // If nothing to do, stop
+            if (!tilt.items || tilt.items.size === 0) {
+                this.stopMiniTiltLoop();
+                return;
+            }
+
+            const dt = Math.min(0.05, Math.max(0.001, (ts - tilt.lastTs) / 1000));
+            tilt.lastTs = ts;
+
+            const alpha = 1 - Math.exp(-tilt.followSpeed * dt);
+
+            tilt.items.forEach((state, el) => {
+                // Element removed from DOM (e.g., library re-render/close)
+                if (!el || !el.isConnected) {
+                    tilt.items.delete(el);
+                    return;
+                }
+
+                state.curRotX += (state.tgtRotX - state.curRotX) * alpha;
+                state.curRotY += (state.tgtRotY - state.curRotY) * alpha;
+                state.curScale += (state.tgtScale - state.curScale) * alpha;
+                state.curMouseXPct += (state.tgtMouseXPct - state.curMouseXPct) * alpha;
+                state.curMouseYPct += (state.tgtMouseYPct - state.curMouseYPct) * alpha;
+
+                el.style.transform = `perspective(1000px) rotateX(${state.curRotX.toFixed(3)}deg) rotateY(${state.curRotY.toFixed(3)}deg) scale3d(${state.curScale.toFixed(3)}, ${state.curScale.toFixed(3)}, ${state.curScale.toFixed(3)})`;
+                el.style.setProperty("--mouse-x", `${state.curMouseXPct.toFixed(2)}%`);
+                el.style.setProperty("--mouse-y", `${state.curMouseYPct.toFixed(2)}%`);
+
+                const rotErr = Math.max(
+                    Math.abs(state.curRotX - state.tgtRotX),
+                    Math.abs(state.curRotY - state.tgtRotY)
+                );
+                const scaleErr = Math.abs(state.curScale - state.tgtScale);
+                const mouseErr = Math.max(
+                    Math.abs(state.curMouseXPct - state.tgtMouseXPct),
+                    Math.abs(state.curMouseYPct - state.tgtMouseYPct)
+                );
+
+                const settled = rotErr < 0.08 && scaleErr < 0.003 && mouseErr < 0.25;
+
+                if (state.returning && settled) {
+                    this.cleanupMiniTiltElement(el);
+                    tilt.items.delete(el);
+                }
+            });
+
+            tilt.rafId = requestAnimationFrame(step);
+        };
+
+        tilt.rafId = requestAnimationFrame(step);
+    },
+
+    stopMiniTiltLoop() {
+        const tilt = this.miniTilt;
+        if (tilt.rafId) {
+            cancelAnimationFrame(tilt.rafId);
+            tilt.rafId = null;
+        }
+    },
+
+    setMiniTiltTargetFromPointerEvent(el, e) {
+        if (!el || !e) return;
+
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const nx = Math.max(-1, Math.min(1, (x / rect.width) * 2 - 1));
+        const ny = Math.max(-1, Math.min(1, (y / rect.height) * 2 - 1));
+
+        const state = this.ensureMiniTiltState(el);
+
+        state.tgtRotY = nx * this.miniTilt.maxTiltDeg;
+        state.tgtRotX = -ny * this.miniTilt.maxTiltDeg;
+        state.tgtScale = this.miniTilt.hoverScale;
+        state.tgtMouseXPct = (x / rect.width) * 100;
+        state.tgtMouseYPct = (y / rect.height) * 100;
+        state.returning = false;
+
+        el.classList.add("tilt-active");
+        el.style.zIndex = "10";
+
+        this.startMiniTiltLoop();
+    },
+
+    setMiniTiltTargetsNeutral(el) {
+        if (!el) return;
+
+        const state = this.ensureMiniTiltState(el);
+        state.tgtRotX = 0;
+        state.tgtRotY = 0;
+        state.tgtScale = 1;
+        state.tgtMouseXPct = 50;
+        state.tgtMouseYPct = 50;
+        state.returning = true;
+
+        // Keep tilt-active until settled so hover styles don't fight the return animation
+        this.startMiniTiltLoop();
+
+        // Reset stacking immediately so layout feels stable
+        el.style.zIndex = "";
+    },
+
+    resetAllMiniTilts() {
+        const tilt = this.miniTilt;
+        if (!tilt || !tilt.items) return;
+
+        tilt.items.forEach((_state, el) => this.cleanupMiniTiltElement(el));
+        tilt.items.clear();
+        this.stopMiniTiltLoop();
+    },
+
     elements: {
         typed: document.getElementById("typed-chars"),
         remaining: document.getElementById("remaining-chars"),
@@ -526,6 +844,7 @@ const UI = {
             this.renderLibrary();
         } else {
             this.stopAllCardScrambles();
+            this.resetAllMiniTilts();
             this.elements.libraryModal.classList.remove("active");
             this.hideEnlargedCard(); // Ensure overlay is hidden if modal closes
             if (typeof App.resumeMarathonTimer === 'function') App.resumeMarathonTimer();
@@ -649,6 +968,8 @@ const UI = {
         const data = State.library[w];
         if (!data) return;
 
+        this.resetAllMiniTilts();
+
         const rarity = Engine.getWordRarity(w);
         const def = Engine.getWordDefinition(w);
         const isMode2 = State.currentMode === "mastery";
@@ -675,44 +996,62 @@ const UI = {
         `;
 
         const container = this.elements.enlargedContainer;
-        
-        container.onmousemove = (e) => {
-            const rect = container.getBoundingClientRect();
-            const centerX = rect.left + rect.width / 2;
-            const centerY = rect.top + rect.height / 2;
-            const deltaX = e.clientX - centerX;
-            const deltaY = e.clientY - centerY;
 
-            const baseWidth = container.offsetWidth;
-            const baseHeight = container.offsetHeight;
+        // Reset tilt state + CSS vars to neutral (prevents snap between cards)
+        this.stopEnlargedTiltLoop();
+        container.classList.remove("tilt-active");
 
-            const rotateX = (deltaY / (baseHeight / 2)) * -15;
-            const rotateY = (deltaX / (baseWidth / 2)) * 15;
+        const tilt = this.enlargedTilt;
+        tilt.curRotX = 0;
+        tilt.curRotY = 0;
+        tilt.curScale = 1;
+        tilt.curMouseXPct = 50;
+        tilt.curMouseYPct = 50;
 
-            const xPercent = ((deltaX / baseWidth) + 0.5) * 100;
-            const yPercent = ((deltaY / baseHeight) + 0.5) * 100;
+        tilt.tgtRotX = 0;
+        tilt.tgtRotY = 0;
+        tilt.tgtScale = 1;
+        tilt.tgtMouseXPct = 50;
+        tilt.tgtMouseYPct = 50;
 
-            container.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
-            container.style.setProperty('--mouse-x', `${xPercent}%`);
-            container.style.setProperty('--mouse-y', `${yPercent}%`);
-        };
+        tilt.pointerInside = false;
+        tilt.resting = true;
 
-        container.onmouseleave = () => {
-            container.style.transform = "";
-            container.style.setProperty('--mouse-x', '50%');
-            container.style.setProperty('--mouse-y', '50%');
-        };
-    
+        container.style.setProperty("--rot-x", "0deg");
+        container.style.setProperty("--rot-y", "0deg");
+        container.style.setProperty("--tilt-scale", "1");
+        container.style.setProperty("--mouse-x", "50%");
+        container.style.setProperty("--mouse-y", "50%");
+
+        // Pointer-driven target updates; RAF loop lerps to target for smooth motion
+        container.onpointermove = (e) => this.setEnlargedTiltTargetFromPointerEvent(e);
+        container.onpointerleave = () => this.setEnlargedTiltTargetsNeutral();
+
         this.elements.enlargedOverlay.classList.add("active");
     },
 
     hideEnlargedCard() {
+        const container = this.elements.enlargedContainer;
+
+        this.stopEnlargedTiltLoop();
+
+        if (container) {
+            container.onpointermove = null;
+            container.onpointerleave = null;
+            container.classList.remove("tilt-active");
+            container.style.setProperty("--rot-x", "0deg");
+            container.style.setProperty("--rot-y", "0deg");
+            container.style.setProperty("--tilt-scale", "1");
+            container.style.setProperty("--mouse-x", "50%");
+            container.style.setProperty("--mouse-y", "50%");
+        }
+
         this.elements.enlargedOverlay.classList.remove("active");
-        this.elements.enlargedContainer.style.transform = "";
     },
 
     renderLibrary() {
         this.stopAllCardScrambles();
+        this.resetAllMiniTilts();
 
         const modeName = State.currentMode === "endless" ? "Survival" : "Trials";
         this.elements.libraryTitle.textContent = `LexDex: ${modeName}`;
@@ -750,32 +1089,11 @@ const UI = {
                     <div class="card-finish"></div>
                     <div class="card-word">${w}</div>
                 `;
-                
-                div.addEventListener('mousemove', (e) => {
-                    const rect = div.getBoundingClientRect();
-                    const x = e.clientX - rect.left; 
-                    const y = e.clientY - rect.top; 
-                    const centerX = rect.width / 2;
-                    const centerY = rect.height / 2;
-                    
-                    const rotateX = ((y - centerY) / centerY) * -20;
-                    const rotateY = ((x - centerX) / centerX) * 20;
-                    
-                    const xPercent = (x / rect.width) * 100;
-                    const yPercent = (y / rect.height) * 100;
 
-                    div.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`;
-                    div.style.setProperty('--mouse-x', `${xPercent}%`);
-                    div.style.setProperty('--mouse-y', `${yPercent}%`);
-                    div.style.zIndex = 10;
-                });
-                
-                div.addEventListener('mouseleave', () => {
-                    div.style.transform = '';
-                    div.style.zIndex = '';
-                    div.style.setProperty('--mouse-x', '50%');
-                    div.style.setProperty('--mouse-y', '50%');
-                });
+                // Lerp-driven tilt + effects: pointer sets targets, global RAF lerps motion
+                div.onpointermove = (e) => this.setMiniTiltTargetFromPointerEvent(div, e);
+                div.onpointerleave = () => this.setMiniTiltTargetsNeutral(div);
+                div.onpointercancel = () => this.setMiniTiltTargetsNeutral(div);
             } else {
                 div.innerHTML = `
                     <div class="card-word">${this.randomCrypticLabel(7)}</div>
@@ -1325,7 +1643,7 @@ const App = {
         if (e.key === "Escape") {
             if (State.isHelpOpen) {
                 UI.hideHelp();
-            } else if (UI.elements.enlargedOverlay.style.display === "flex") {
+            } else if (UI.elements.enlargedOverlay && UI.elements.enlargedOverlay.classList.contains("active")) {
                 UI.hideEnlargedCard();
             } else if (State.isLibraryOpen) {
                 UI.toggleLibrary();
