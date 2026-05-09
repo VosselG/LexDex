@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+##[v0.9.15] - 2026-05-09
+### Added
+- **Help Modal Example Card:** Added a 3rd column to the Help Modal featuring a fully interactive, 3D-tilting Example Card (Uncommon, Good condition) to visually demonstrate LexDex features.
+
+### Changed
+- **Help Modal Layout:** Expanded the Help Modal width and transitioned to a 3-column grid layout to accommodate the new example card. Maintains a responsive single-column stack on smaller screens.
+- **LexDex Header Scroll Physics:** Upgraded the LexDex header shrink/expand animation on scroll. The header now elegantly collapses its padding and font sizes using a luxurious 0.4s `cubic-bezier` curve while maintaining a balanced visual "forehead" spacing.
+
+### Removed
+- **LexDex Header Legend:** Removed the redundant rarity/condition text legend from the top of the LexDex library. This information is now fully covered in the Help Modal, resulting in a much cleaner, minimalist library header.
+
 ## [v0.9.14] - 2026-05-09
 ### Changed
 - **Mode-Aware Share Links:** Survival and Marathon share text now copies a deep link that includes the source mode (`?mode=survival` or `?mode=marathon`).
