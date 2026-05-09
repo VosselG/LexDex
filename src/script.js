@@ -286,23 +286,54 @@ const UI = {
         pointerInside: false,
         resting: true,
 
+        // Pointer tracking (helps keep tilt/effects consistent even while card is moving)
+        hasLastPointer: false,
+        lastPointerClientX: 0,
+        lastPointerClientY: 0,
+
+        // Drag state
+        dragging: false,
+        dragPointerId: null,
+        dragStartClientX: 0,
+        dragStartClientY: 0,
+        dragStartTgtX: 0,
+        dragStartTgtY: 0,
+        lastDragClientX: 0,
+        lastDragClientY: 0,
+        lastDragTs: 0,
+
         // Current (rendered)
         curRotX: 0,
         curRotY: 0,
         curScale: 1,
         curMouseXPct: 50,
         curMouseYPct: 50,
+        curDragX: 0,
+        curDragY: 0,
+        curOriginXPct: 50,
+        curOriginYPct: 50,
 
         // Target (input)
         tgtRotX: 0,
         tgtRotY: 0,
-        tgtScale: 1,
+        tgtScale: 1.02,
         tgtMouseXPct: 50,
         tgtMouseYPct: 50,
+        tgtDragX: 0,
+        tgtDragY: 0,
+        tgtOriginXPct: 50,
+        tgtOriginYPct: 50,
 
         // Tunables
         maxTiltDeg: 15,
-        followSpeed: 7
+        followSpeed: 7,
+
+        // Velocity tilt (inertia) during drag
+        velFactor: 0.008, // deg per (px/s)
+        velMaxDeg: 8,
+
+        // Drag bounds: "noticeably small" area = 40% viewport box => +/- 20% each axis
+        dragClampRatio: 0.2
     },
 
     startEnlargedTiltLoop() {
@@ -331,6 +362,42 @@ const UI = {
             const dt = Math.min(0.05, Math.max(0.001, (ts - tilt.lastTs) / 1000));
             tilt.lastTs = ts;
 
+            // If the card is moving (drag return) while the pointer is stationary,
+            // keep the hover targets in sync using the last known pointer position.
+            if (!tilt.dragging && tilt.hasLastPointer) {
+                const rect = container.getBoundingClientRect();
+                if (rect.width && rect.height) {
+                    const x = tilt.lastPointerClientX - rect.left;
+                    const y = tilt.lastPointerClientY - rect.top;
+                    const inside = x >= 0 && x <= rect.width && y >= 0 && y <= rect.height;
+
+                    if (inside) {
+                        const nx = Math.max(-1, Math.min(1, (x / rect.width) * 2 - 1));
+                        const ny = Math.max(-1, Math.min(1, (y / rect.height) * 2 - 1));
+
+                        tilt.pointerInside = true;
+                        tilt.resting = false;
+
+                        tilt.tgtRotY = nx * tilt.maxTiltDeg;
+                        tilt.tgtRotX = -ny * tilt.maxTiltDeg;
+                        tilt.tgtScale = 1.02;
+                        tilt.tgtMouseXPct = (x / rect.width) * 100;
+                        tilt.tgtMouseYPct = (y / rect.height) * 100;
+
+                        container.classList.add("tilt-active");
+                    } else {
+                        tilt.pointerInside = false;
+                        tilt.resting = true;
+
+                        tilt.tgtRotX = 0;
+                        tilt.tgtRotY = 0;
+                        tilt.tgtScale = 1;
+                        tilt.tgtMouseXPct = 50;
+                        tilt.tgtMouseYPct = 50;
+                    }
+                }
+            }
+
             // Frame-rate independent smoothing
             const alpha = 1 - Math.exp(-tilt.followSpeed * dt);
 
@@ -340,11 +407,22 @@ const UI = {
             tilt.curMouseXPct += (tilt.tgtMouseXPct - tilt.curMouseXPct) * alpha;
             tilt.curMouseYPct += (tilt.tgtMouseYPct - tilt.curMouseYPct) * alpha;
 
+            // Drag translation + transform origin are also lerped
+            tilt.curDragX += (tilt.tgtDragX - tilt.curDragX) * alpha;
+            tilt.curDragY += (tilt.tgtDragY - tilt.curDragY) * alpha;
+            tilt.curOriginXPct += (tilt.tgtOriginXPct - tilt.curOriginXPct) * alpha;
+            tilt.curOriginYPct += (tilt.tgtOriginYPct - tilt.curOriginYPct) * alpha;
+
             container.style.setProperty("--rot-x", `${tilt.curRotX.toFixed(3)}deg`);
             container.style.setProperty("--rot-y", `${tilt.curRotY.toFixed(3)}deg`);
             container.style.setProperty("--tilt-scale", `${tilt.curScale.toFixed(3)}`);
             container.style.setProperty("--mouse-x", `${tilt.curMouseXPct.toFixed(2)}%`);
             container.style.setProperty("--mouse-y", `${tilt.curMouseYPct.toFixed(2)}%`);
+
+            container.style.setProperty("--drag-x", `${tilt.curDragX.toFixed(2)}px`);
+            container.style.setProperty("--drag-y", `${tilt.curDragY.toFixed(2)}px`);
+            container.style.setProperty("--origin-x", `${tilt.curOriginXPct.toFixed(2)}%`);
+            container.style.setProperty("--origin-y", `${tilt.curOriginYPct.toFixed(2)}%`);
 
             // Stop the loop when we're resting at neutral to save work
             const rotErr = Math.max(
@@ -356,10 +434,24 @@ const UI = {
                 Math.abs(tilt.curMouseXPct - tilt.tgtMouseXPct),
                 Math.abs(tilt.curMouseYPct - tilt.tgtMouseYPct)
             );
+            const dragErr = Math.max(
+                Math.abs(tilt.curDragX - tilt.tgtDragX),
+                Math.abs(tilt.curDragY - tilt.tgtDragY)
+            );
+            const originErr = Math.max(
+                Math.abs(tilt.curOriginXPct - tilt.tgtOriginXPct),
+                Math.abs(tilt.curOriginYPct - tilt.tgtOriginYPct)
+            );
 
-            const settled = rotErr < 0.05 && scaleErr < 0.002 && mouseErr < 0.2;
+            const settled =
+                rotErr < 0.05 &&
+                scaleErr < 0.002 &&
+                mouseErr < 0.2 &&
+                dragErr < 0.4 &&
+                originErr < 0.25;
 
-            if (tilt.resting && !tilt.pointerInside && settled) {
+            if (!tilt.dragging && tilt.resting && !tilt.pointerInside && settled) {
+                tilt.hasLastPointer = false;
                 container.classList.remove("tilt-active");
                 this.stopEnlargedTiltLoop();
                 return;
@@ -1002,17 +1094,40 @@ const UI = {
         container.classList.remove("tilt-active");
 
         const tilt = this.enlargedTilt;
+
+        tilt.hasLastPointer = false;
+        tilt.lastPointerClientX = 0;
+        tilt.lastPointerClientY = 0;
+
+        tilt.dragging = false;
+        tilt.dragPointerId = null;
+        tilt.dragStartClientX = 0;
+        tilt.dragStartClientY = 0;
+        tilt.dragStartTgtX = 0;
+        tilt.dragStartTgtY = 0;
+        tilt.lastDragClientX = 0;
+        tilt.lastDragClientY = 0;
+        tilt.lastDragTs = 0;
+
         tilt.curRotX = 0;
         tilt.curRotY = 0;
         tilt.curScale = 1;
         tilt.curMouseXPct = 50;
         tilt.curMouseYPct = 50;
+        tilt.curDragX = 0;
+        tilt.curDragY = 0;
+        tilt.curOriginXPct = 50;
+        tilt.curOriginYPct = 50;
 
         tilt.tgtRotX = 0;
         tilt.tgtRotY = 0;
         tilt.tgtScale = 1;
         tilt.tgtMouseXPct = 50;
         tilt.tgtMouseYPct = 50;
+        tilt.tgtDragX = 0;
+        tilt.tgtDragY = 0;
+        tilt.tgtOriginXPct = 50;
+        tilt.tgtOriginYPct = 50;
 
         tilt.pointerInside = false;
         tilt.resting = true;
@@ -1022,10 +1137,180 @@ const UI = {
         container.style.setProperty("--tilt-scale", "1");
         container.style.setProperty("--mouse-x", "50%");
         container.style.setProperty("--mouse-y", "50%");
+        container.style.setProperty("--drag-x", "0px");
+        container.style.setProperty("--drag-y", "0px");
+        container.style.setProperty("--origin-x", "50%");
+        container.style.setProperty("--origin-y", "50%");
 
-        // Pointer-driven target updates; RAF loop lerps to target for smooth motion
-        container.onpointermove = (e) => this.setEnlargedTiltTargetFromPointerEvent(e);
-        container.onpointerleave = () => this.setEnlargedTiltTargetsNeutral();
+        // Drag + tilt:
+        // - position is set as targets (tgtDragX/Y) and lerped by the RAF loop
+        // - rotation uses grab-point origin + velocity tilt while dragging
+        container.onpointerdown = (e) => {
+            // Primary button only (touch has button=undefined)
+            if (e.button !== undefined && e.button !== 0) return;
+
+            e.preventDefault();
+
+            const rect = container.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            // Grab-point origin (percent within card)
+            const gx = (e.clientX - rect.left) / rect.width;
+            const gy = (e.clientY - rect.top) / rect.height;
+
+            const grabXPct = Math.max(0, Math.min(100, gx * 100));
+            const grabYPct = Math.max(0, Math.min(100, gy * 100));
+
+            tilt.curOriginXPct = grabXPct;
+            tilt.curOriginYPct = grabYPct;
+            tilt.tgtOriginXPct = grabXPct;
+            tilt.tgtOriginYPct = grabYPct;
+
+            container.classList.add("tilt-active");
+
+            tilt.dragging = true;
+            tilt.dragPointerId = e.pointerId;
+
+            tilt.dragStartClientX = e.clientX;
+            tilt.dragStartClientY = e.clientY;
+            tilt.dragStartTgtX = tilt.tgtDragX;
+            tilt.dragStartTgtY = tilt.tgtDragY;
+
+            tilt.lastDragClientX = e.clientX;
+            tilt.lastDragClientY = e.clientY;
+            tilt.lastDragTs = performance.now();
+
+            tilt.hasLastPointer = true;
+            tilt.lastPointerClientX = e.clientX;
+            tilt.lastPointerClientY = e.clientY;
+
+            try {
+                container.setPointerCapture(e.pointerId);
+            } catch (_err) {}
+
+            this.startEnlargedTiltLoop();
+        };
+
+        container.onpointermove = (e) => {
+            tilt.hasLastPointer = true;
+            tilt.lastPointerClientX = e.clientX;
+            tilt.lastPointerClientY = e.clientY;
+
+            if (tilt.dragging && tilt.dragPointerId === e.pointerId) {
+                e.preventDefault();
+
+                // Update drag translation targets (clamped to a 40% viewport box => +/- 20% each axis)
+                const maxX = window.innerWidth * tilt.dragClampRatio;
+                const maxY = window.innerHeight * tilt.dragClampRatio;
+
+                const rawX = tilt.dragStartTgtX + (e.clientX - tilt.dragStartClientX);
+                const rawY = tilt.dragStartTgtY + (e.clientY - tilt.dragStartClientY);
+
+                tilt.tgtDragX = Math.max(-maxX, Math.min(maxX, rawX));
+                tilt.tgtDragY = Math.max(-maxY, Math.min(maxY, rawY));
+
+                // Compute pointer position as % for effects + base tilt (relative to grab origin)
+                const rect = container.getBoundingClientRect();
+                if (rect.width && rect.height) {
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+
+                    const px = Math.max(0, Math.min(rect.width, x));
+                    const py = Math.max(0, Math.min(rect.height, y));
+
+                    const pointerXPct = (px / rect.width) * 100;
+                    const pointerYPct = (py / rect.height) * 100;
+
+                    const dx = Math.max(-1, Math.min(1, (pointerXPct - tilt.tgtOriginXPct) / 50));
+                    const dy = Math.max(-1, Math.min(1, (pointerYPct - tilt.tgtOriginYPct) / 50));
+
+                    const baseRotY = dx * tilt.maxTiltDeg;
+                    const baseRotX = -dy * tilt.maxTiltDeg;
+
+                    // Velocity/inertia tilt
+                    const now = performance.now();
+                    const dtSec = Math.max(0.001, (now - tilt.lastDragTs) / 1000);
+                    const vx = (e.clientX - tilt.lastDragClientX) / dtSec;
+                    const vy = (e.clientY - tilt.lastDragClientY) / dtSec;
+
+                    tilt.lastDragClientX = e.clientX;
+                    tilt.lastDragClientY = e.clientY;
+                    tilt.lastDragTs = now;
+
+                    const velRotY = Math.max(-tilt.velMaxDeg, Math.min(tilt.velMaxDeg, vx * tilt.velFactor));
+                    const velRotX = Math.max(-tilt.velMaxDeg, Math.min(tilt.velMaxDeg, -vy * tilt.velFactor));
+
+                    tilt.tgtRotX = baseRotX + velRotX;
+                    tilt.tgtRotY = baseRotY + velRotY;
+
+                    tilt.tgtScale = 1.02;
+                    tilt.tgtMouseXPct = pointerXPct;
+                    tilt.tgtMouseYPct = pointerYPct;
+
+                    tilt.pointerInside = true;
+                    tilt.resting = false;
+
+                    container.classList.add("tilt-active");
+                    this.startEnlargedTiltLoop();
+                }
+
+                return;
+            }
+
+            // Normal hover tilt (non-drag)
+            this.setEnlargedTiltTargetFromPointerEvent(e);
+        };
+
+        container.onpointerup = (e) => {
+            if (!tilt.dragging || tilt.dragPointerId !== e.pointerId) return;
+
+            tilt.dragging = false;
+            tilt.dragPointerId = null;
+
+            // Return to center on release (lerped)
+            tilt.tgtDragX = 0;
+            tilt.tgtDragY = 0;
+
+            // Smoothly return pivot to center
+            tilt.tgtOriginXPct = 50;
+            tilt.tgtOriginYPct = 50;
+
+            tilt.hasLastPointer = true;
+            tilt.lastPointerClientX = e.clientX;
+            tilt.lastPointerClientY = e.clientY;
+
+            try {
+                container.releasePointerCapture(e.pointerId);
+            } catch (_err) {}
+
+            // Re-evaluate hover targets at release point
+            this.setEnlargedTiltTargetFromPointerEvent(e);
+            this.startEnlargedTiltLoop();
+        };
+
+        container.onpointercancel = (e) => {
+            if (tilt.dragging && tilt.dragPointerId === e.pointerId) {
+                tilt.dragging = false;
+                tilt.dragPointerId = null;
+                tilt.tgtDragX = 0;
+                tilt.tgtDragY = 0;
+                tilt.tgtOriginXPct = 50;
+                tilt.tgtOriginYPct = 50;
+
+                try {
+                    container.releasePointerCapture(e.pointerId);
+                } catch (_err) {}
+            }
+
+            tilt.hasLastPointer = false;
+            this.setEnlargedTiltTargetsNeutral();
+        };
+
+        container.onpointerleave = () => {
+            if (tilt.dragging) return;
+            tilt.hasLastPointer = false;
+            this.setEnlargedTiltTargetsNeutral();
+        };
 
         this.elements.enlargedOverlay.classList.add("active");
     },
@@ -1035,15 +1320,28 @@ const UI = {
 
         this.stopEnlargedTiltLoop();
 
+        // Reset enlarged tilt state
+        this.enlargedTilt.hasLastPointer = false;
+        this.enlargedTilt.dragging = false;
+        this.enlargedTilt.dragPointerId = null;
+
         if (container) {
+            container.onpointerdown = null;
             container.onpointermove = null;
+            container.onpointerup = null;
+            container.onpointercancel = null;
             container.onpointerleave = null;
+
             container.classList.remove("tilt-active");
             container.style.setProperty("--rot-x", "0deg");
             container.style.setProperty("--rot-y", "0deg");
             container.style.setProperty("--tilt-scale", "1");
             container.style.setProperty("--mouse-x", "50%");
             container.style.setProperty("--mouse-y", "50%");
+            container.style.setProperty("--drag-x", "0px");
+            container.style.setProperty("--drag-y", "0px");
+            container.style.setProperty("--origin-x", "50%");
+            container.style.setProperty("--origin-y", "50%");
         }
 
         this.elements.enlargedOverlay.classList.remove("active");
