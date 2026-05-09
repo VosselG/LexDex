@@ -2,9 +2,43 @@
 
 All notable changes to this project will be documented in this file.
 
-## [v0.9.12] - 2026-05-08
+## [v0.9.14] - 2026-05-09
+### Changed
+- **Mode-Aware Share Links:** Survival and Marathon share text now copies a deep link that includes the source mode (`?mode=survival` or `?mode=marathon`).
+- **Mode Deep-Link Boot:** On load, LexDex now reads the `mode` query parameter and starts directly in that mode (supports aliases like `survival` and `trials`).
+- **Public URL Mode Names:** Canonical URL mode names now match UI labels (`survival`, `trials`, `marathon`) while legacy internal aliases (`endless`, `mastery`) still resolve.
+- **Help Modal Scope Rollback:** Removed the temporary "Card Spectrum" help panel addition and restored the prior 3-panel help layout.
+
+## [v0.9.13] - 2026-05-09
+### Changed
+- **LexDex Collapsed Header Behavior:**
+  - Reworked the scrolled legend hover behavior so the expanded legend appears as an overlay panel and no longer pushes the card grid.
+  - Adjusted sticky-header geometry so the collapsed strip anchors to the modal top edge and expands downward on hover.
+
+- **Legend Clarity:**
+  - Added explicit arrow separators between all condition tiers in the expanded condition legend.
+  - Normalized legend glyph text to stable symbols/arrows to avoid encoding artifacts.
+
+- **Unified Card Footer Stat:**
+  - Enlarged card footer now shows `Cond` for all modes (Survival, Marathon, Trials), using the existing visual-condition mapping.
+
+## [v0.9.12] - 2026-05-09
 ### Added
-- **Smoother & Lighter Universal Lerping**: Optimized lerping for when cards 3d tilt. (big and small).
+- **Lerped 3D Tilt System (Smooth / No Snapping):**
+  - Implemented a dt-based lerp (`requestAnimationFrame`) tilt engine so card tilt feels smooth and light even with fast cursor motion.
+  - Enlarged card tilt is now driven by CSS variables (composed transform) instead of direct transform writes, preventing snapping and modal-transform conflicts.
+  - Mini-cards now use the same lerp approach via a single global RAF loop (performance-safe).
+
+- **Effect Synchronization (Shine/Foil/Glitter):**
+  - Removed independent CSS easing on `background-position` for holo/legendary effect layers so all shine effects follow the exact lerped `--mouse-x/--mouse-y` motion.
+
+- **Draggable Enlarged Card (Lerped Position + Physical Rotation):**
+  - Added pointer-dragging for enlarged cards with lerped translation and a constrained drag area (40% viewport box).
+  - Added combined pointer-position tilt + velocity/inertia tilt while dragging.
+  - Drag pivot/transform-origin is based on the user’s grab point.
+
+### Fixed
+- **ESC enlarged-card close reliability:** ESC now correctly detects the enlarged overlay open state using the `.active` class (not inline `display`).
 
 ## [v0.9.11] - 2026-05-08
 ### Added

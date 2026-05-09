@@ -714,6 +714,9 @@ const UI = {
         skipButton: document.getElementById("skip-button"),
         
         libraryModal: document.getElementById("library-modal"),
+        libraryPanel: document.getElementById("library-panel"),
+        libraryHeader: document.getElementById("library-header"),
+        rarityLegend: document.getElementById("rarity-legend"),
         libraryList: document.getElementById("library-list"),
         libraryTitle: document.getElementById("library-title"),
         libraryCounter: document.getElementById("library-counter"),
@@ -857,7 +860,7 @@ const UI = {
             const ss = (totalSec % 60).toString().padStart(2, '0');
             this.elements.resultTimeSurvived.textContent = `Time Survived: ${mm}:${ss}`;
 
-            const shareText = `I just cleared ${State.wordsCleared} words and survived for ${mm}:${ss} on Marathon mode in LexDex! Can you beat my run?\n\nPlay here: https://vossel.ca/lexdex`;
+            const shareText = `I just cleared ${State.wordsCleared} words and survived for ${mm}:${ss} on Marathon mode in LexDex! Can you beat my run?\n\nPlay here: ${App.getModeShareUrl("marathon")}`;
             this.elements.shareBtn.dataset.shareText = shareText;
             this.elements.resultShare.style.display = "block";
         } else if (State.currentMode === "endless" && status === "GAME OVER") {
@@ -868,7 +871,7 @@ const UI = {
             this.elements.resultRoomReached.textContent = `Room Reached: ${State.room}`;
             this.elements.resultPerfectsScored.textContent = `Perfects: ${State.perfectsScored}`;
 
-            const shareText = `I just reached Room ${State.room} with ${State.perfectsScored} perfects on Survival mode in LexDex! Can you beat my run?\n\nPlay here: https://vossel.ca/lexdex`;
+            const shareText = `I just reached Room ${State.room} with ${State.perfectsScored} perfects on Survival mode in LexDex! Can you beat my run?\n\nPlay here: ${App.getModeShareUrl("endless")}`;
             this.elements.shareBtn.dataset.shareText = shareText;
             this.elements.resultShare.style.display = "block";
         } else {
@@ -928,17 +931,29 @@ const UI = {
         this.elements.wordDisplay.style.textShadow = `0 0 ${blur.toFixed(2)}px rgba(255, 215, 0, ${alpha.toFixed(2)})`;
     },
 
+    updateRarityLegendCollapse() {
+        const panel = this.elements.libraryPanel;
+        const header = this.elements.libraryHeader;
+
+        if (!panel || !header) return;
+
+        const isScrolled = panel.scrollTop > 12;
+        header.classList.toggle("scrolled", isScrolled);
+    },
+
     toggleLibrary() {
         State.isLibraryOpen = !State.isLibraryOpen;
         if (State.isLibraryOpen) {
             if (typeof App.pauseMarathonTimer === 'function') App.pauseMarathonTimer();
             this.elements.libraryModal.classList.add("active");
             this.renderLibrary();
+            this.updateRarityLegendCollapse();
         } else {
             this.stopAllCardScrambles();
             this.resetAllMiniTilts();
             this.elements.libraryModal.classList.remove("active");
             this.hideEnlargedCard(); // Ensure overlay is hidden if modal closes
+            this.updateRarityLegendCollapse();
             if (typeof App.resumeMarathonTimer === 'function') App.resumeMarathonTimer();
         }
     },
@@ -1064,14 +1079,9 @@ const UI = {
 
         const rarity = Engine.getWordRarity(w);
         const def = Engine.getWordDefinition(w);
-        const isMode2 = State.currentMode === "mastery";
-        
         const visualCond = Engine.getVisualCondition(data);
         const condClass = ` cond-${visualCond}`;
-    
-        let statHtml = isMode2 
-            ? `<div class="card-stat">Cond: <span>${Engine.getConditionLabel(data.condition || 0)}</span></div>`
-            : `<div class="card-stat">Best: <span>${data.bestWPM} WPM</span></div>`;
+        const statHtml = `<div class="card-stat">Cond: <span>${Engine.getConditionLabel(visualCond)}</span></div>`;
     
         this.elements.enlargedContainer.className = `library-card rarity-${rarity.stars}${condClass}`;
         
@@ -1421,6 +1431,59 @@ const App = {
     audioUnlocked: false,
     isMuted: false,
 
+    normalizeMode(modeName) {
+        const normalized = (modeName || "").toLowerCase();
+        if (normalized === "endless" || normalized === "survival") return "endless";
+        if (normalized === "mastery" || normalized === "trials") return "mastery";
+        if (normalized === "marathon") return "marathon";
+        return null;
+    },
+
+    toPublicModeName(modeName) {
+        const normalized = this.normalizeMode(modeName);
+        if (normalized === "endless") return "survival";
+        if (normalized === "mastery") return "trials";
+        if (normalized === "marathon") return "marathon";
+        return null;
+    },
+
+    getModeFromUrl() {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            return this.normalizeMode(params.get("mode"));
+        } catch (_err) {
+            return null;
+        }
+    },
+
+    setUrlModeParam(modeName) {
+        const publicMode = this.toPublicModeName(modeName);
+        if (!publicMode || !window.history || !window.history.replaceState) return;
+
+        try {
+            const url = new URL(window.location.href);
+            url.searchParams.set("mode", publicMode);
+            window.history.replaceState({}, "", url.toString());
+        } catch (_err) {
+            // Ignore URL update failures in restricted browser contexts.
+        }
+    },
+
+    setActiveModeButton(modeName) {
+        const normalized = this.normalizeMode(modeName);
+        if (!normalized) return;
+
+        const navBtns = document.querySelectorAll(".nav-btn");
+        navBtns.forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.mode === normalized);
+        });
+    },
+
+    getModeShareUrl(modeName) {
+        const publicMode = this.toPublicModeName(modeName) || "survival";
+        return `https://vossel.ca/lexdex?mode=${publicMode}`;
+    },
+
     loadSettings() {
         this.isMuted = localStorage.getItem("lexdex_sound_muted") === "1";
         UI.updateSoundToggle(this.isMuted);
@@ -1740,6 +1803,7 @@ const App = {
                     e.target.classList.add("active");
                     e.target.blur();
                     this.setMode(e.target.dataset.mode);
+                    this.setUrlModeParam(e.target.dataset.mode);
                 });
             });
 
@@ -1755,6 +1819,10 @@ const App = {
                         UI.toggleLibrary();
                     }
                 };
+            }
+
+            if (UI.elements.libraryPanel) {
+                UI.elements.libraryPanel.addEventListener("scroll", () => UI.updateRarityLegendCollapse());
             }
 
             if (UI.elements.helpBtn) {
@@ -1805,12 +1873,16 @@ const App = {
                 };
             }
 
-            this.startNewRoom(true);
+            const initialMode = this.getModeFromUrl() || State.currentMode;
+            this.setMode(initialMode);
+            this.setUrlModeParam(initialMode);
             UI.showStartGate();
         }, 800);
     },
 
     setMode(modeName) {
+        const normalizedMode = this.normalizeMode(modeName) || "endless";
+
         if (State.timeoutId) {
             clearTimeout(State.timeoutId);
             State.timeoutId = null;
@@ -1827,20 +1899,20 @@ const App = {
         UI.elements.feedback.className = "";
         UI.elements.wordDisplay.className = "";
         
-        State.currentMode = modeName;
+        State.currentMode = normalizedMode;
         State.loadLibrary();
         State.lastResult = null; // Clear state on mode switch
         
         let loadedState = false;
-        if (modeName === "endless" || modeName === "marathon") {
+        if (normalizedMode === "endless" || normalizedMode === "marathon") {
             State.resetRun();
-            if (modeName === "marathon") {
+            if (normalizedMode === "marathon") {
                 State.wordsCleared = 0;
                 State.currentWordAttempts = 1;
                 State.marathonEndTime = 0;
                 UI.renderTimer(60000);
             }
-        } else if (modeName === "mastery") {
+        } else if (normalizedMode === "mastery") {
             loadedState = State.loadTrialsState();
             if (!loadedState) {
                 State.masteryLevel = 1;
@@ -1849,6 +1921,7 @@ const App = {
 
         // If we loaded an existing trials state, we don't want startNewRoom to generate a new word
         this.startNewRoom(!loadedState);
+        this.setActiveModeButton(normalizedMode);
     },
 
     startNewRoom(isNewRun = false) {

@@ -66,10 +66,51 @@
         <button id="skip-button" onclick="App.skipCurrentWord()" title="Press Space to skip current word (+1 skip every 5 minutes!)">Space = Skip</button>
         <button id="instruction-display" onclick="UI.toggleLibrary()" title="Open LexDex Library">TAB = LexDex</button>
     </div>
-    <div id="library-modal">
+
+        <div id="library-modal">
         <div id="library-panel">
             <div id="library-header">
-                <h2 id="library-title">LexDex</h2>
+                <div id="library-header-left">
+                    <h2 id="library-title">LexDex</h2>
+
+                    <div id="rarity-legend" aria-label="Rarity and condition legend">
+                        <!-- Strip view (shown when scrolled) -->
+                        <div class="legend-strip">
+                            <span class="legend-label">Rarity:</span>
+                            <span class="legend-muted">&#9733; -> &#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                            <span class="legend-sep">|</span>
+                            <span class="legend-label">Condition:</span>
+                            <span class="legend-muted">Poor -> Mint</span>
+                        </div>
+
+                        <!-- Expanded view (shown at top or on hover while scrolled) -->
+                        <div class="legend-expanded" aria-hidden="false">
+                            <div class="legend-line">
+                                <span class="legend-label">Rarity:</span>
+                                <span class="legend-rarity-1">Common &#9733;</span>
+                                <span class="legend-rarity-2">Uncommon &#9733;&#9733;</span>
+                                <span class="legend-rarity-3">Rare &#9733;&#9733;&#9733;</span>
+                                <span class="legend-rarity-4">Epic &#9733;&#9733;&#9733;&#9733;</span>
+                                <span class="legend-rarity-5">Legendary &#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                            </div>
+                            <div class="legend-line">
+                                <span class="legend-label">Condition:</span>
+                                <span class="legend-cond-0">Poor</span>
+                                <span class="legend-arrow">-></span>
+                                <span class="legend-cond-1">Worn</span>
+                                <span class="legend-arrow">-></span>
+                                <span class="legend-cond-2">Good</span>
+                                <span class="legend-arrow">-></span>
+                                <span class="legend-cond-3">Excellent</span>
+                                <span class="legend-arrow">-></span>
+                                <span class="legend-cond-4">Near Mint</span>
+                                <span class="legend-arrow">-></span>
+                                <span class="legend-cond-5">Mint Condition</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="library-counter">Collected: 0/0</div>
             </div>
             <div id="library-list"></div>
@@ -79,6 +120,7 @@
             <div id="enlarged-card-container"></div>
         </div>
     </div>
+    
     <div id="help-modal">
         <div id="help-card">
             <button id="close-help-btn" class="utility-btn" aria-label="Close" title="Close">
@@ -130,6 +172,7 @@
                         </div>
                     </div>
                 </div>
+
             </div>
 
             <div class="help-instruction">Press ESC or click outside to close</div>
@@ -154,3 +197,4 @@
     <script src="src/script.js"></script>
 </body>
 </html>
+

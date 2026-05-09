@@ -16,8 +16,10 @@
 - Make the UI react when you add a new word to the lexdex, like a "+1 collected" comes out of the lexdex button + the button glows a bit in a theme appropriate way (and the same for skips, have the skip glow red with a -1 skip coming out of it) (and the same for when a target updates)
 - Make marathon mode move the target up by 1 wpm every time a word is cleared (right now it moves a bit too fast)
 - animate the hud when a card gets added to the lexdex.
+- Make it so the share button copies a link to the game mode its sharing from too so the person who clicks the link goes to that game mode too.
 
 ## To Do
+- In the How LexDex works, using the same style, add a 4th panel to the right side that has an example card (with the effects) + the rarities + conditions.
 - Perks and upgrades during runs (e.g., "Second Chance", "Window Expansion").
 - Daily Challenge mode with synchronized daily seed/targets.
 - Daily leaderboard for global comparison.

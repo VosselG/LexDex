@@ -219,6 +219,7 @@ body, html {
 }
 
 #library-panel {
+    --library-pad: 2.5rem;
     position: absolute;
     top: 10%;
     right: 10%;
@@ -229,7 +230,7 @@ body, html {
     box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
     border: 1px solid var(--target-color);
     border-radius: 12px;
-    padding: 2.5rem;
+    padding: var(--library-pad);
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -251,9 +252,33 @@ body, html {
 #library-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.25rem;
+    align-items: flex-start;
+    margin: 0 calc(-1 * var(--library-pad)) 1.25rem;
+
+    /* Keep header (and legend) visible while the grid scrolls */
+    position: sticky;
+    top: calc(-1 * var(--library-pad));
+    z-index: 25;
+    background: rgba(17, 17, 17, 0.96);
+    backdrop-filter: blur(10px);
+
+    /* "Full" header height */
+    padding: 0.6rem var(--library-pad) 0.5rem;
+    transition: padding 0.22s ease, gap 0.22s ease;
 }
+
+#library-header.scrolled {
+    /* Shrink upward into a strip */
+    padding: 0.24rem var(--library-pad) 0.2rem;
+}
+
+#library-header-left {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    min-width: 0;
+}
+
 #library-counter {
     position: static;
     margin: 0;
@@ -266,7 +291,96 @@ body, html {
     padding: 0;
     background: transparent;
 }
+
 #library-panel h2 { margin: 0; font-size: 2.5rem; letter-spacing: 0.2rem; color: var(--success-color); text-align: left; }
+
+#library-header.scrolled #library-title {
+    font-size: 2.05rem;
+}
+
+/* Legend (text-only) */
+#rarity-legend {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    user-select: none;
+    padding-top: 0.25rem;
+}
+
+.legend-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.08rem;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+    margin-right: 0.45rem;
+}
+
+.legend-sep {
+    color: rgba(255, 255, 255, 0.22);
+    margin: 0 0.4rem;
+}
+
+.legend-muted {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.78rem;
+    letter-spacing: 0.03rem;
+}
+
+#rarity-legend .legend-strip {
+    display: none;
+    font-size: 0.82rem;
+    letter-spacing: 0.03rem;
+    color: rgba(255, 255, 255, 0.72);
+    white-space: nowrap;
+}
+
+#rarity-legend .legend-expanded {
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.18s ease, transform 0.22s ease;
+}
+
+#rarity-legend .legend-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: baseline;
+    font-size: 0.82rem;
+    letter-spacing: 0.03rem;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+/* When scrolled, collapse into a strip; hovering the HEADER expands it back */
+#library-header.scrolled #rarity-legend .legend-strip {
+    display: block;
+}
+#library-header.scrolled #rarity-legend .legend-expanded {
+    display: none;
+}
+.legend-arrow {
+    color: rgba(255, 255, 255, 0.45);
+    margin: 0 0.12rem;
+}
+
+/* Rarity colors (legend-only classes; avoid using .rarity-* which affects backgrounds) */
+#rarity-legend .legend-rarity-1 { color: #ffffff; }
+#rarity-legend .legend-rarity-2 { color: #4caf50; }
+#rarity-legend .legend-rarity-3 { color: #2196f3; }
+#rarity-legend .legend-rarity-4 { color: #9c27b0; }
+#rarity-legend .legend-rarity-5 { color: #FFD700; }
+
+/* Condition colors (legend-only; text-only) */
+#rarity-legend .legend-cond-0 { color: rgba(255, 255, 255, 0.35); }
+#rarity-legend .legend-cond-1 { color: rgba(255, 255, 255, 0.45); }
+#rarity-legend .legend-cond-2 { color: rgba(255, 255, 255, 0.62); }
+#rarity-legend .legend-cond-3 { color: rgba(255, 255, 255, 0.78); }
+#rarity-legend .legend-cond-4 { color: rgba(255, 255, 255, 0.92); }
+#rarity-legend .legend-cond-5 { color: var(--success-color); }
+
 #library-list {
     flex-grow: 1;
     display: grid;
@@ -1032,15 +1146,21 @@ body, html {
     100% { background-color: transparent; box-shadow: none; }
 }
 
-@keyframes ui-pulse-glow {
-    0% { transform: scale(1); text-shadow: none; }
-    50% { transform: scale(1.05); text-shadow: 0 0 15px #fff, 0 0 20px var(--success-color); color: #fff; }
-    100% { transform: scale(1); text-shadow: none; }
+@keyframes ui-pulse-glow-up {
+    0% { transform: scale(1); text-shadow: none; color: inherit; }
+    100% { transform: scale(1.05); text-shadow: 0 0 15px #fff, 0 0 20px var(--success-color); color: #fff; }
+}
+@keyframes ui-pulse-glow-down {
+    0% { transform: scale(1.05); text-shadow: 0 0 15px #fff, 0 0 20px var(--success-color); color: #fff; }
+    100% { transform: scale(1); text-shadow: none; color: inherit; }
 }
 
-@keyframes ui-pulse-target {
+@keyframes ui-pulse-target-up {
     0% { transform: scale(1); filter: brightness(1); }
-    50% { transform: scale(1.1); filter: brightness(1.5); }
+    100% { transform: scale(1.1); filter: brightness(1.5); }
+}
+@keyframes ui-pulse-target-down {
+    0% { transform: scale(1.1); filter: brightness(1.5); }
     100% { transform: scale(1); filter: brightness(1); }
 }
 
@@ -1060,5 +1180,17 @@ body, html {
 
 .flash-gold { animation: ui-flash-gold 0.5s ease-out; }
 .flash-red { animation: ui-flash-red 0.5s ease-out; }
-.pulse-target { animation: ui-pulse-target 0.4s ease-out; }
-.pulse-glow { animation: ui-pulse-glow 0.6s ease-out; }
+
+/* Smooth pop: very gentle expand/return with a small peak hold (same peak scales) */
+.pulse-target {
+    animation:
+        /* "up" runs immediately; no backwards fill needed */
+        ui-pulse-target-up 0.30s cubic-bezier(0.4, 0, 0.2, 1) 0s 1 forwards,
+        /* IMPORTANT: down must NOT apply its 0% keyframe during the delay */
+        ui-pulse-target-down 0.30s cubic-bezier(0.4, 0, 1, 1) 0.30s 1 forwards;
+}
+.pulse-glow {
+    animation:
+        ui-pulse-glow-up 0.30s cubic-bezier(0.4, 0, 0.2, 1) 0s 1 forwards,
+        ui-pulse-glow-down 0.30s cubic-bezier(0.4, 0, 1, 1) 0.30s 1 forwards;
+}
