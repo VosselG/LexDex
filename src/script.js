@@ -723,6 +723,7 @@ const UI = {
         helpModal: document.getElementById("help-modal"),
         helpBtn: document.getElementById("help-btn"),
         closeHelpBtn: document.getElementById("close-help-btn"),
+        helpExampleCard: document.getElementById("help-example-card"),
         soundToggleBtn: document.getElementById("sound-toggle-btn"),
         soundToggleIcon: document.getElementById("sound-toggle-icon"),
         startOverlay: document.getElementById("start-overlay"),
@@ -931,7 +932,7 @@ const UI = {
         this.elements.wordDisplay.style.textShadow = `0 0 ${blur.toFixed(2)}px rgba(255, 215, 0, ${alpha.toFixed(2)})`;
     },
 
-    updateRarityLegendCollapse() {
+    updateHeaderScroll() {
         const panel = this.elements.libraryPanel;
         const header = this.elements.libraryHeader;
 
@@ -947,13 +948,12 @@ const UI = {
             if (typeof App.pauseMarathonTimer === 'function') App.pauseMarathonTimer();
             this.elements.libraryModal.classList.add("active");
             this.renderLibrary();
-            this.updateRarityLegendCollapse();
+            this.updateHeaderScroll();
         } else {
             this.stopAllCardScrambles();
             this.resetAllMiniTilts();
             this.elements.libraryModal.classList.remove("active");
             this.hideEnlargedCard(); // Ensure overlay is hidden if modal closes
-            this.updateRarityLegendCollapse();
             if (typeof App.resumeMarathonTimer === 'function') App.resumeMarathonTimer();
         }
     },
@@ -1822,7 +1822,7 @@ const App = {
             }
 
             if (UI.elements.libraryPanel) {
-                UI.elements.libraryPanel.addEventListener("scroll", () => UI.updateRarityLegendCollapse());
+                UI.elements.libraryPanel.addEventListener("scroll", () => UI.updateHeaderScroll());
             }
 
             if (UI.elements.helpBtn) {
@@ -1839,6 +1839,12 @@ const App = {
                         UI.hideHelp();
                     }
                 };
+            }
+
+            if (UI.elements.helpExampleCard) {
+                UI.elements.helpExampleCard.onpointermove = (e) => UI.setMiniTiltTargetFromPointerEvent(UI.elements.helpExampleCard, e);
+                UI.elements.helpExampleCard.onpointerleave = () => UI.setMiniTiltTargetsNeutral(UI.elements.helpExampleCard);
+                UI.elements.helpExampleCard.onpointercancel = () => UI.setMiniTiltTargetsNeutral(UI.elements.helpExampleCard);
             }
 
             if (UI.elements.soundToggleBtn) {

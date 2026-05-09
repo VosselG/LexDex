@@ -72,43 +72,6 @@
             <div id="library-header">
                 <div id="library-header-left">
                     <h2 id="library-title">LexDex</h2>
-
-                    <div id="rarity-legend" aria-label="Rarity and condition legend">
-                        <!-- Strip view (shown when scrolled) -->
-                        <div class="legend-strip">
-                            <span class="legend-label">Rarity:</span>
-                            <span class="legend-muted">&#9733; -> &#9733;&#9733;&#9733;&#9733;&#9733;</span>
-                            <span class="legend-sep">|</span>
-                            <span class="legend-label">Condition:</span>
-                            <span class="legend-muted">Poor -> Mint</span>
-                        </div>
-
-                        <!-- Expanded view (shown at top or on hover while scrolled) -->
-                        <div class="legend-expanded" aria-hidden="false">
-                            <div class="legend-line">
-                                <span class="legend-label">Rarity:</span>
-                                <span class="legend-rarity-1">Common &#9733;</span>
-                                <span class="legend-rarity-2">Uncommon &#9733;&#9733;</span>
-                                <span class="legend-rarity-3">Rare &#9733;&#9733;&#9733;</span>
-                                <span class="legend-rarity-4">Epic &#9733;&#9733;&#9733;&#9733;</span>
-                                <span class="legend-rarity-5">Legendary &#9733;&#9733;&#9733;&#9733;&#9733;</span>
-                            </div>
-                            <div class="legend-line">
-                                <span class="legend-label">Condition:</span>
-                                <span class="legend-cond-0">Poor</span>
-                                <span class="legend-arrow">-></span>
-                                <span class="legend-cond-1">Worn</span>
-                                <span class="legend-arrow">-></span>
-                                <span class="legend-cond-2">Good</span>
-                                <span class="legend-arrow">-></span>
-                                <span class="legend-cond-3">Excellent</span>
-                                <span class="legend-arrow">-></span>
-                                <span class="legend-cond-4">Near Mint</span>
-                                <span class="legend-arrow">-></span>
-                                <span class="legend-cond-5">Mint Condition</span>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <div id="library-counter">Collected: 0/0</div>
@@ -169,6 +132,21 @@
                             <strong>Condition:</strong> 
                             <div>In Trials, clearing levels on your first try earns a better card condition (up to Mint!).</div>
                             <div style="margin-top: 0.8rem;">In Survival and Marathon, the condition depends on the WPM you capture the word at.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="help-section help-example">
+                    <h4 class="help-section-title">Example Card</h4>
+                    <div id="help-example-card" class="library-card rarity-2 cond-2" style="max-width: 220px; flex-grow: 0; margin-top: auto; margin-bottom: auto;">
+                        <div class="card-finish"></div>
+                        <div class="card-header">
+                            <div class="card-word">WORD</div>
+                        </div>
+                        <div class="card-def">(n.) A single distinct meaningful element of speech or writing.</div>
+                        <div class="card-footer">
+                            <div class="card-rarity">Uncommon <span class="stars">★★</span></div>
+                            <div class="card-stat">Cond: <span>Good</span></div>
                         </div>
                     </div>
                 </div>
