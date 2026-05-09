@@ -1964,13 +1964,11 @@ const App = {
                 });
             });
 
-            if (UI.elements.enlargedOverlay) {
-                UI.elements.enlargedOverlay.onclick = (e) => {
-                    if (e.target === UI.elements.enlargedOverlay) {
-                        UI.hideEnlargedCard();
-                    }
-                };
-            }
+            UI.elements.enlargedOverlay.onclick = (e) => {
+                if (e.target === UI.elements.enlargedOverlay) {
+                    UI.hideEnlargedCard();
+                }
+            };
 
             if (UI.elements.libraryModal) {
                 UI.elements.libraryModal.onclick = (e) => {
@@ -1988,26 +1986,22 @@ const App = {
                 const dropdown = UI.elements.customSortDropdown;
                 const trigger = dropdown.querySelector(".lexdex-select-trigger");
 
-                if (trigger) {
-                    trigger.onclick = (e) => {
-                        e.stopPropagation();
-                        dropdown.classList.toggle("active");
-                    };
-                }
+                trigger.onclick = (e) => {
+                    e.stopPropagation();
+                    dropdown.classList.toggle("active");
+                };
 
-                if (UI.elements.sortOptions) {
-                    UI.elements.sortOptions.forEach(opt => {
-                        opt.onclick = (e) => {
-                            e.stopPropagation();
-                            const val = opt.dataset.value;
-                            this.setLibrarySort(val);
-                            dropdown.classList.remove("active");
-                            if (State.isLibraryOpen) {
-                                UI.renderLibrary();
-                            }
-                        };
-                    });
-                }
+                UI.elements.sortOptions.forEach(opt => {
+                    opt.onclick = (e) => {
+                        e.stopPropagation();
+                        const val = opt.dataset.value;
+                        this.setLibrarySort(val);
+                        dropdown.classList.remove("active");
+                        if (State.isLibraryOpen) {
+                            UI.renderLibrary();
+                        }
+                    };
+                });
 
                 document.addEventListener("click", () => {
                     dropdown.classList.remove("active");
@@ -2059,13 +2053,13 @@ const App = {
                             const textSpan = document.getElementById("share-btn-text");
                             const iconSpan = UI.elements.shareBtn.querySelector(".material-symbols-outlined");
                             
-                            if (textSpan) textSpan.textContent = "Copied to clipboard";
-                            if (iconSpan) iconSpan.textContent = "check";
+                            textSpan.textContent = "Copied to clipboard";
+                            iconSpan.textContent = "check";
                             UI.elements.shareBtn.classList.add("copied");
                             
                             setTimeout(() => {
-                                if (textSpan) textSpan.textContent = "Share Results";
-                                if (iconSpan) iconSpan.textContent = "ios_share";
+                                textSpan.textContent = "Share Results";
+                                iconSpan.textContent = "ios_share";
                                 UI.elements.shareBtn.classList.remove("copied");
                             }, 2000);
                         }).catch(err => {
