@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - **Mode Deep-Links & Persistence:** Normalized the new "daily" mode for deep linking and persistent state management, ensuring a smooth flow across page refreshes.
+- **Dynamic Default Mode:** `index.html` now intelligently defaults to the Daily mode. If the player has already completed their daily word, it automatically defaults back to Survival mode.
 
 ## [v0.9.21] - 2026-05-09
 ### Changed

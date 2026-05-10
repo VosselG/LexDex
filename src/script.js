@@ -2139,7 +2139,22 @@ const App = {
                 };
             }
 
-            const initialMode = this.getModeFromUrl() || State.currentMode;
+            let initialMode = this.getModeFromUrl();
+            if (!initialMode) {
+                // Default to daily, unless it's already completed today
+                let dailyCompleted = false;
+                const saved = localStorage.getItem("lexdex_daily_state");
+                const todayString = new Date().toLocaleDateString('en-CA');
+                if (saved) {
+                    try {
+                        const parsed = JSON.parse(saved);
+                        if (parsed.date === todayString && parsed.completed) {
+                            dailyCompleted = true;
+                        }
+                    } catch(e) {}
+                }
+                initialMode = dailyCompleted ? "endless" : "daily";
+            }
             this.setMode(initialMode);
             this.setUrlModeParam(initialMode);
             UI.showStartGate();
