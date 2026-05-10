@@ -2260,11 +2260,6 @@ const App = {
             }
             State.lastResult = null; // Clear success state after use
             
-            // Check if daily is already completed to show feedback or disable
-            if (State.currentMode === "daily" && State.dailyCompleted && isNewRun) {
-                 // They can still practice it, but we should let them know
-                 UI.showFeedback("Daily complete! Practice, or try other modes.", "success");
-            }
         }
         
         State.resetTyping();
@@ -2277,13 +2272,16 @@ const App = {
         UI.hideResult();
         UI.elements.wordDisplay.className = "";
         UI.elements.feedback.className = "";
+        UI.elements.feedback.textContent = "";
         
         UI.renderTyping();
         UI.renderHUD();
-
-        if (!(State.currentMode === "daily" && State.dailyCompleted)) {
-            UI.elements.feedback.textContent = "";
+        
+        // Show daily complete message if applicable (after clearing everything else)
+        if (State.currentMode === "daily" && State.dailyCompleted) {
+            UI.showFeedback("Daily complete! Practice, or try other modes.", "success");
         }
+
         UI.updatePaceFeedback(0);
     },
 
