@@ -137,6 +137,42 @@ const State = {
             } catch(e) {}
         }
         return false;
+    },
+
+    saveDailyState() {
+        if (this.currentMode !== "daily") return;
+        const dateString = new Date().toLocaleDateString('en-CA');
+        localStorage.setItem("lexdex_daily_state", JSON.stringify({
+            date: dateString,
+            masteryLevel: this.masteryLevel,
+            firstTryCount: this.firstTryCount,
+            hasFailedCurrentLevel: this.hasFailedCurrentLevel,
+            completed: this.dailyCompleted || false
+        }));
+    },
+
+    loadDailyState() {
+        const saved = localStorage.getItem("lexdex_daily_state");
+        const todayString = new Date().toLocaleDateString('en-CA');
+        this.word = Engine.getDailyWord();
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                if (parsed.date === todayString) {
+                    this.masteryLevel = parsed.masteryLevel || 1;
+                    this.firstTryCount = parsed.firstTryCount || 0;
+                    this.hasFailedCurrentLevel = !!parsed.hasFailedCurrentLevel;
+                    this.dailyCompleted = !!parsed.completed;
+                    return true;
+                }
+            } catch(e) {}
+        }
+        // New day or first time
+        this.masteryLevel = 1;
+        this.firstTryCount = 0;
+        this.hasFailedCurrentLevel = false;
+        this.dailyCompleted = false;
+        return false;
     }
 };
 
@@ -201,6 +237,22 @@ const Engine = {
     getRandomWord() {
         if (Config.dictionary.length === 0) return "loading";
         const idx = Math.floor(Math.random() * Config.dictionary.length);
+        return Config.dictionary[idx].word;
+    },
+
+    getDailyWord() {
+        if (Config.dictionary.length === 0) return "loading";
+        
+        const dateString = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
+        let hash = 0;
+        for (let i = 0; i < dateString.length; i++) {
+            const char = dateString.charCodeAt(i);
+            hash = ((hash << 5) - hash) + char;
+            hash = hash & hash; // Convert to 32bit integer
+        }
+        
+        // Use absolute value of hash to find index
+        const idx = Math.abs(hash) % Config.dictionary.length;
         return Config.dictionary[idx].word;
     },
 
@@ -773,7 +825,10 @@ const UI = {
             this.elements.room.textContent = `Room ${State.room}`;
             this.elements.hearts.textContent = "❤️".repeat(State.hearts) || "💔";
             this.elements.target.textContent = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
-            if (this.elements.skipButton) this.elements.skipButton.textContent = "Space = Skip";
+            if (this.elements.skipButton) {
+                this.elements.skipButton.style.display = "inline-block";
+                this.elements.skipButton.textContent = "Space = Skip";
+            }
         } else if (State.currentMode === "mastery") {
             this.elements.hearts.style.display = "none";
             this.elements.timerDisplay.style.display = "none";
@@ -781,6 +836,7 @@ const UI = {
             const range = Config.masteryLevels[State.masteryLevel];
             this.elements.target.textContent = `Target: ${range.min}-${range.max} WPM`;
             if (this.elements.skipButton) {
+                this.elements.skipButton.style.display = "inline-block";
                 this.elements.skipButton.textContent = `Space = Skip (${State.trialsSkips}/5)`;
                 this.elements.skipButton.title = "Press Space to skip current word (+1 skip every 5 minutes!)";
             }
@@ -789,7 +845,19 @@ const UI = {
             this.elements.timerDisplay.style.display = "inline";
             this.elements.room.textContent = `Cleared: ${State.wordsCleared}`;
             this.elements.target.textContent = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
-            if (this.elements.skipButton) this.elements.skipButton.textContent = "Space = Skip";
+            if (this.elements.skipButton) {
+                this.elements.skipButton.style.display = "inline-block";
+                this.elements.skipButton.textContent = "Space = Skip";
+            }
+        } else if (State.currentMode === "daily") {
+            this.elements.hearts.style.display = "none";
+            this.elements.timerDisplay.style.display = "none";
+            this.elements.room.textContent = `Level ${State.masteryLevel}/5`;
+            const range = Config.masteryLevels[State.masteryLevel];
+            this.elements.target.textContent = `Target: ${range.min}-${range.max} WPM`;
+            if (this.elements.skipButton) {
+                this.elements.skipButton.style.display = "none"; // No skipping the daily word
+            }
         }
 
         const rarity = Engine.getWordRarity(State.word);
@@ -1432,7 +1500,7 @@ const UI = {
 
         const modeName = State.currentMode === "endless"
             ? "Survival"
-            : (State.currentMode === "marathon" ? "Marathon" : "Trials");
+            : (State.currentMode === "marathon" ? "Marathon" : (State.currentMode === "daily" ? "Daily" : "Trials"));
         this.elements.libraryTitle.textContent = `LexDex: ${modeName}`;
         this.elements.libraryList.innerHTML = "";
 
@@ -1574,6 +1642,7 @@ const App = {
         if (normalized === "endless" || normalized === "survival") return "endless";
         if (normalized === "mastery" || normalized === "trials") return "mastery";
         if (normalized === "marathon") return "marathon";
+        if (normalized === "daily") return "daily";
         return null;
     },
 
@@ -1582,6 +1651,7 @@ const App = {
         if (normalized === "endless") return "survival";
         if (normalized === "mastery") return "trials";
         if (normalized === "marathon") return "marathon";
+        if (normalized === "daily") return "daily";
         return null;
     },
 
@@ -2113,6 +2183,11 @@ const App = {
             if (!loadedState) {
                 State.masteryLevel = 1;
             }
+        } else if (normalizedMode === "daily") {
+            loadedState = State.loadDailyState();
+            if (!loadedState) {
+                State.masteryLevel = 1;
+            }
         }
 
         // If we loaded an existing trials state, we don't want startNewRoom to generate a new word
@@ -2157,7 +2232,7 @@ const App = {
                 }
                 State.word = Engine.getRandomWord();
             }
-        } else if (State.currentMode === "mastery") {
+        } else if (State.currentMode === "mastery" || State.currentMode === "daily") {
             if (isNewRun) {
                 // Word Reset: check if we just cleared Level 5
                 if (State.lastResult === "SUCCESS") {
@@ -2167,8 +2242,9 @@ const App = {
                     UI.triggerFlash(UI.elements.target, "pulse-glow");
                 }
                 State.firstTryCount = 0;
-                State.word = Engine.getRandomWord();
-                State.saveTrialsState();
+                State.word = State.currentMode === "daily" ? Engine.getDailyWord() : Engine.getRandomWord();
+                if (State.currentMode === "mastery") State.saveTrialsState();
+                else State.saveDailyState();
             } else {
                 // Progression logic for Mastery (Level 1->2, etc.)
                 if (State.lastResult === "SUCCESS") {
@@ -2179,9 +2255,16 @@ const App = {
                         UI.triggerFlash(UI.elements.target, "pulse-glow");
                     }
                 }
-                State.saveTrialsState();
+                if (State.currentMode === "mastery") State.saveTrialsState();
+                else State.saveDailyState();
             }
             State.lastResult = null; // Clear success state after use
+            
+            // Check if daily is already completed to show feedback or disable
+            if (State.currentMode === "daily" && State.dailyCompleted && isNewRun) {
+                 // They can still practice it, but we should let them know
+                 UI.showFeedback("Daily complete! Practice, or try other modes.", "success");
+            }
         }
         
         State.resetTyping();
@@ -2198,7 +2281,9 @@ const App = {
         UI.renderTyping();
         UI.renderHUD();
 
-        UI.elements.feedback.textContent = "";
+        if (!(State.currentMode === "daily" && State.dailyCompleted)) {
+            UI.elements.feedback.textContent = "";
+        }
         UI.updatePaceFeedback(0);
     },
 
@@ -2231,6 +2316,24 @@ const App = {
 
         // Block other inputs if help/library overlays are open
         if (State.isLibraryOpen || State.isHelpOpen) return;
+
+        // Allow left/right arrows to switch modes if we haven't started typing
+        if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && State.userInput.length === 0 && !State.isResultScreen && !State.isComplete) {
+            e.preventDefault();
+            const modes = ["daily", "endless", "mastery", "marathon"];
+            const currentIndex = modes.indexOf(State.currentMode);
+            if (currentIndex !== -1) {
+                let newIndex = e.key === "ArrowLeft" ? currentIndex - 1 : currentIndex + 1;
+                if (newIndex < 0) newIndex = modes.length - 1;
+                if (newIndex >= modes.length) newIndex = 0;
+                
+                const newMode = modes[newIndex];
+                this.setActiveModeButton(newMode);
+                this.setUrlModeParam(newMode);
+                this.setMode(newMode);
+            }
+            return;
+        }
 
         // Handle enter/space for result screen navigation
         if (e.key === " " || e.key === "Enter") {
@@ -2585,7 +2688,7 @@ const App = {
             State.currentWordAttempts = 1;
             
             State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
-        } else if (State.currentMode === "mastery") {
+        } else if (State.currentMode === "mastery" || State.currentMode === "daily") {
             const range = Config.masteryLevels[State.masteryLevel];
             
             if (finalWPM >= range.min && finalWPM <= range.max) {
@@ -2624,8 +2727,10 @@ const App = {
                         UI.triggerFlash(lexdexBtn, "flash-gold");
                         UI.showParticle(lexdexBtn, "+1 Collected", "gold");
                     }
-
-                    if (State.trialsSkips < 5) {
+                    
+                    if (State.currentMode === "daily") {
+                        State.dailyCompleted = true;
+                    } else if (State.currentMode === "mastery" && State.trialsSkips < 5) {
                         State.trialsSkips++;
                         localStorage.setItem("lexdex_trials_skips", State.trialsSkips);
                         

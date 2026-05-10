@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.9.22] - 2026-05-09
+### Added
+- **Daily Challenge Mode:** Introduced a new game mode ("Daily") featuring a globally shared, seeded "Word of the Day".
+  - Operates on a 5-level mastery progression similar to Trials mode.
+  - The skip functionality is disabled in Daily mode, enforcing the challenge constraints.
+  - Successfully clearing Level 5 collects the card into a dedicated `lexdex_library_daily` collection.
+- **Seeded Word Generator:** Implemented `getDailyWord` which uses a stable hash of the local date to ensure a consistent word selection for the day across all sessions.
+- **Arrow Key Navigation:** Users can now seamlessly switch between game modes (Daily, Survival, Trials, Marathon) using the Left/Right arrow keys while idle.
+
+### Changed
+- **Mode Deep-Links & Persistence:** Normalized the new "daily" mode for deep linking and persistent state management, ensuring a smooth flow across page refreshes.
+
 ## [v0.9.21] - 2026-05-09
 ### Changed
 - **Unified Sorting Engine:** Refactored the library sorting logic to handle discovery status dynamically based on the active sort mode:
