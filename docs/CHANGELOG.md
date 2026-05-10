@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.9.24] - 2026-05-09
+### Added
+- **Non-Repeating Daily Words:** Overhauled the Daily Word generator to use a seeded shuffle algorithm. Words now cycle through the entire dictionary without repeating until every word has been featured once.
+- **Daily Practice Mode:** Implemented logic to allow unlimited practice of the Daily Word once the initial challenge is complete. 
+  - Subsequent clears are flagged as "(Practice)" and do not update card conditions or best WPM.
+
+### Changed
+- **Help Modal Finalization:** Polished the paginated onboarding experience with a reactive example card and fixed header navigation.
+- **Condition Logic Refinement:** Explicitly restricted Daily card upgrades to the *first attempt of the day* to maintain the high-stakes nature of the challenge.
+
+## [v0.9.23] - 2026-05-09
+### Changed
+- **Help Modal Redesign:** Converted the static, scrolling "How LexDex Works" modal into a clean, paginated onboarding experience to eliminate vertical scrolling.
+  - Implemented a two-column layout with instructional text on the left and a permanently visible, interactive example card on the right.
+  - The example card dynamically reacts to the current page (e.g., cycling through star rarities and condition states) to visually reinforce learning.
+  - Locked modal dimensions strictly in CSS to prevent any UI jumping during navigation.
+
 ## [v0.9.22] - 2026-05-09
 ### Added
 - **Daily Challenge Mode:** Introduced a new game mode ("Daily") featuring a globally shared, seeded "Word of the Day".

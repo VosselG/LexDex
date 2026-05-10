@@ -237,19 +237,6 @@ body, html {
     scroll-behavior: smooth;
 }
 
-#help-card {
-    width: min(1050px, 90vw);
-    background-color: rgba(17, 17, 17, 0.96);
-    border: 1px solid var(--target-color);
-    border-radius: 12px;
-    box-shadow: 0 0 40px rgba(0, 0, 0, 0.75);
-    padding: 2rem 2.5rem;
-    position: relative;
-    max-height: 85vh;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-}
 #library-header {
     display: flex;
     justify-content: space-between;
@@ -860,10 +847,10 @@ body, html {
     z-index: 10;
 }
 @keyframes float-up-fade {
-    0% { opacity: 0; transform: translateY(0) scale(0.8); }
-    15% { opacity: 1; transform: translateY(-10px) scale(1.1); }
-    80% { opacity: 1; transform: translateY(-30px) scale(1); }
-    100% { opacity: 0; transform: translateY(-40px) scale(0.9); }
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); }
+    30% { opacity: 1; transform: translate(-50%, -10px) scale(1.2); }
+    50% { opacity: 1; transform: translate(-50%, -15px) scale(1.0); }
+    100% { opacity: 0; transform: translate(-50%, -40px) scale(1.0); }
 }
 .float-animation {
     animation: float-up-fade 1s ease-out forwards;
@@ -1084,15 +1071,14 @@ body, html {
     animation: fadeIn 0.2s ease-out;
 }
 #help-card {
-    width: min(1050px, 90vw);
+    width: min(850px, 90vw);
+    height: 560px;
     background-color: rgba(17, 17, 17, 0.96);
     border: 1px solid var(--target-color);
     border-radius: 12px;
     box-shadow: 0 0 40px rgba(0, 0, 0, 0.75);
-    padding: 2rem 2.5rem;
+    padding: 2.5rem;
     position: relative;
-    max-height: 85vh;
-    overflow-y: auto;
     display: flex;
     flex-direction: column;
 }
@@ -1105,91 +1091,149 @@ body, html {
 #close-help-btn:hover {
     opacity: 1;
 }
-#help-card h3 {
+.help-modal-content {
+    display: flex;
+    flex-direction: row;
+    flex-grow: 1;
+    align-items: stretch;
+    height: calc(100% - 60px); /* Leave room for footer */
+    min-height: 0;
+}
+.help-text-column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden; /* Contain the scrolling pages */
+    min-height: 0;
+}
+.help-card-column {
+    width: 350px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.help-page {
+    display: none;
+    animation: fadeIn 0.3s ease-out;
+    flex: 1; 
+    min-height: 0; 
+    overflow-y: auto; 
+    padding-right: 10px;
+}
+/* Custom Scrollbar for Help Pages */
+.help-page::-webkit-scrollbar { width: 4px; }
+.help-page::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
+.help-page::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+.help-page::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+
+.help-page.active {
+    display: block;
+}
+#help-modal-title {
     margin-top: 0;
-    margin-bottom: 0.5rem;
+    margin-bottom: 1.5rem;
     color: var(--success-color);
     letter-spacing: 0.08rem;
-    font-size: 1.5rem;
-}
-.help-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.1fr;
-    gap: 1.25rem;
-    margin-top: 1.5rem;
-    margin-bottom: 1.5rem;
+    font-size: 1.8rem;
 }
 .help-section {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 1.25rem;
+    padding: 1.5rem;
     border-radius: 8px;
+    margin-bottom: 1.5rem;
 }
 .help-section-title {
     margin-top: 0;
     margin-bottom: 1rem;
     color: #8a8a8a;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     text-transform: uppercase;
     letter-spacing: 0.1rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     padding-bottom: 0.5rem;
 }
-.help-core {
-    grid-column: 1 / 3;
-}
-.help-modes {
-    grid-column: 1;
-}
-.help-collection {
-    grid-column: 2;
-}
-.help-example {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-    display: flex;
-    flex-direction: column;
-}
 .help-item {
     display: flex;
-    gap: 0.85rem;
+    gap: 1rem;
     align-items: flex-start;
-    margin-bottom: 0.85rem;
+    margin-bottom: 1.25rem;
 }
 .help-item:last-child {
     margin-bottom: 0;
 }
 .help-item .material-symbols-outlined {
     color: var(--correct-color);
-    font-size: 1.4rem;
+    font-size: 1.5rem;
     margin-top: 0.1rem;
     opacity: 0.8;
 }
 .help-text {
     color: #d9d9d9;
-    line-height: 1.4;
-    font-size: 0.95rem;
+    line-height: 1.5;
+    font-size: 1rem;
 }
 .help-text strong {
     color: var(--correct-color);
     display: block;
-    margin-bottom: 0.2rem;
-    font-size: 1.05rem;
+    margin-bottom: 0.25rem;
+    font-size: 1.1rem;
 }
-.help-instruction {
-    text-align: center;
-    font-size: 0.8rem;
-    color: #8a8a8a;
-    opacity: 0.7;
+#help-example-card {
+    max-width: 240px;
+}
+.help-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.help-dots {
+    display: flex;
+    gap: 0.5rem;
+}
+.help-dots .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.2);
+    transition: background-color 0.2s;
+}
+.help-dots .dot.active {
+    background-color: var(--correct-color);
+}
+.help-nav-buttons {
+    display: flex;
+    gap: 1rem;
+}
+.help-nav-btn {
+    background: transparent;
+    border: 1px solid var(--target-color);
+    color: var(--correct-color);
+    padding: 0.5rem 1.5rem;
+    border-radius: 4px;
+    font-family: var(--font-family);
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.help-nav-btn:hover {
+    border-color: var(--correct-color);
+    background: rgba(255, 255, 255, 0.1);
 }
 
 @media (max-width: 850px) {
-    .help-grid {
-        grid-template-columns: 1fr;
+    .help-modal-content {
+        flex-direction: column;
+        gap: 1.5rem;
     }
-    .help-core, .help-modes, .help-collection, .help-example {
-        grid-column: 1 / -1;
-        grid-row: auto;
+    .help-card-column {
+        width: 100%;
+        border-left: none;
+        padding-left: 0;
+        padding-top: 1.5rem;
+        order: -1; /* Put card on top */
+    }
+    .help-text-column {
+        height: auto;
     }
     #help-card {
         padding: 1.5rem;
@@ -1273,10 +1317,10 @@ body, html {
         /* "up" runs immediately; no backwards fill needed */
         ui-pulse-target-up 0.30s cubic-bezier(0.4, 0, 0.2, 1) 0s 1 forwards,
         /* IMPORTANT: down must NOT apply its 0% keyframe during the delay */
-        ui-pulse-target-down 0.30s cubic-bezier(0.4, 0, 1, 1) 0.30s 1 forwards;
+        ui-pulse-target-down 0.30s cubic-bezier(0.4, 1, 0.3, 1) 0.30s 1 forwards;
 }
 .pulse-glow {
     animation:
         ui-pulse-glow-up 0.30s cubic-bezier(0.4, 0, 0.2, 1) 0s 1 forwards,
-        ui-pulse-glow-down 0.30s cubic-bezier(0.4, 0, 1, 1) 0.30s 1 forwards;
+        ui-pulse-glow-down 0.30s cubic-bezier(0.4, 1, 0.3, 1) 0.30s 1 forwards;
 }

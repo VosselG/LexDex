@@ -241,19 +241,36 @@ const Engine = {
     },
 
     getDailyWord() {
-        if (Config.dictionary.length === 0) return "loading";
+        const len = Config.dictionary.length;
+        if (len === 0) return "loading";
         
-        const dateString = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
-        let hash = 0;
-        for (let i = 0; i < dateString.length; i++) {
-            const char = dateString.charCodeAt(i);
-            hash = ((hash << 5) - hash) + char;
-            hash = hash & hash; // Convert to 32bit integer
+        // Determine the number of days since a fixed epoch
+        const epoch = new Date("2024-01-01T00:00:00Z").getTime();
+        // Use local date to align with local midnight rollover
+        const now = new Date();
+        const localDateStr = now.toLocaleDateString('en-CA'); // YYYY-MM-DD
+        const localDate = new Date(localDateStr + "T00:00:00Z").getTime();
+        const daysSinceEpoch = Math.floor((localDate - epoch) / (1000 * 60 * 60 * 24));
+        
+        // Seeded PRNG (Mulberry32) for a globally consistent shuffle
+        let seed = 1337;
+        const random = () => {
+            let t = seed += 0x6D2B79F5;
+            t = Math.imul(t ^ t >>> 15, t | 1);
+            t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+
+        // Create an array of indices and shuffle them predictably
+        const indices = Array.from({ length: len }, (_, i) => i);
+        for (let i = len - 1; i > 0; i--) {
+            const j = Math.floor(random() * (i + 1));
+            [indices[i], indices[j]] = [indices[j], indices[i]];
         }
-        
-        // Use absolute value of hash to find index
-        const idx = Math.abs(hash) % Config.dictionary.length;
-        return Config.dictionary[idx].word;
+
+        // Cycle through the shuffled indices (ensures no repeats until cycle completes)
+        const dailyIndex = indices[Math.max(0, daysSinceEpoch) % len];
+        return Config.dictionary[dailyIndex].word;
     },
 
     getWordDefinition(wordString) {
@@ -326,6 +343,8 @@ const Engine = {
 
 // 4. UI (Renderer)
 const UI = {
+    currentHelpPage: 1,
+    helpIntervalId: null,
     activeScrambles: new Map(),
 
     enlargedTilt: {
@@ -774,9 +793,12 @@ const UI = {
         currentSortLabel: document.getElementById("current-sort-label"),
         sortOptions: document.querySelectorAll(".lexdex-option"),
         helpModal: document.getElementById("help-modal"),
+        helpModalTitle: document.getElementById("help-modal-title"),
         helpBtn: document.getElementById("help-btn"),
         closeHelpBtn: document.getElementById("close-help-btn"),
         helpExampleCard: document.getElementById("help-example-card"),
+        helpNextBtn: document.getElementById("help-next-btn"),
+        helpBackBtn: document.getElementById("help-back-btn"),
         soundToggleBtn: document.getElementById("sound-toggle-btn"),
         soundToggleIcon: document.getElementById("sound-toggle-icon"),
         startOverlay: document.getElementById("start-overlay"),
@@ -1070,14 +1092,123 @@ const UI = {
         this.activeScrambles.clear();
     },
 
+    updateHelpPage() {
+        // Update title text
+        if (this.elements.helpModalTitle) {
+            const titles = {
+                1: "How LexDex Works",
+                2: "Game Modes",
+                3: "The LexDex",
+                4: "The LexDex"
+            };
+            this.elements.helpModalTitle.textContent = titles[this.currentHelpPage] || "How LexDex Works";
+        }
+
+        // Update visibility of pages
+        const pages = document.querySelectorAll(".help-page");
+        pages.forEach((page, idx) => {
+            if (idx + 1 === this.currentHelpPage) {
+                page.classList.add("active");
+            } else {
+                page.classList.remove("active");
+            }
+        });
+
+        // Update dots
+        const dots = document.querySelectorAll(".help-dots .dot");
+        dots.forEach((dot, idx) => {
+            if (idx + 1 === this.currentHelpPage) {
+                dot.classList.add("active");
+            } else {
+                dot.classList.remove("active");
+            }
+        });
+
+        // Update buttons
+        if (this.elements.helpBackBtn) {
+            this.elements.helpBackBtn.style.visibility = this.currentHelpPage === 1 ? "hidden" : "visible";
+        }
+        if (this.elements.helpNextBtn) {
+            this.elements.helpNextBtn.textContent = this.currentHelpPage === 4 ? "Finish" : "Next";
+        }
+
+        this.updateHelpCardDemonstration();
+    },
+
+    updateHelpCardDemonstration() {
+        if (this.helpIntervalId) {
+            clearInterval(this.helpIntervalId);
+            this.helpIntervalId = null;
+        }
+
+        const card = this.elements.helpExampleCard;
+        if (!card) return;
+
+        // Reset to a baseline state
+        card.className = "library-card rarity-2 cond-2";
+        const rarityStarsSpan = card.querySelector(".stars");
+        const rarityTextNode = card.querySelector(".card-rarity").childNodes[0];
+        const condSpan = card.querySelector(".card-stat span");
+
+        rarityStarsSpan.textContent = "★★";
+        rarityTextNode.textContent = "Uncommon ";
+        condSpan.textContent = "Good";
+
+        if (this.currentHelpPage === 3) {
+            // Rarity Demonstration
+            let currentRarity = 1;
+            const rarities = [
+                { stars: 1, label: "Common" },
+                { stars: 2, label: "Uncommon" },
+                { stars: 3, label: "Rare" },
+                { stars: 4, label: "Epic" },
+                { stars: 5, label: "Legendary" }
+            ];
+            
+            this.helpIntervalId = setInterval(() => {
+                currentRarity++;
+                if (currentRarity > 5) currentRarity = 1;
+                
+                // Clear old rarity classes, preserve condition
+                card.className = `library-card rarity-${currentRarity} cond-2`;
+                
+                const r = rarities[currentRarity - 1];
+                rarityStarsSpan.textContent = "★".repeat(r.stars);
+                rarityTextNode.textContent = `${r.label} `;
+            }, 1500);
+        } else if (this.currentHelpPage === 4) {
+            // Condition Demonstration
+            let currentCond = 0;
+            const conditions = ["Poor", "Worn", "Good", "Excellent", "Near Mint", "Mint"];
+            
+            this.helpIntervalId = setInterval(() => {
+                currentCond++;
+                if (currentCond > 5) currentCond = 0;
+                
+                // Clear old condition classes, preserve rarity
+                card.className = `library-card rarity-4 cond-${currentCond}`;
+                
+                rarityStarsSpan.textContent = "★★★★";
+                rarityTextNode.textContent = "Epic ";
+                condSpan.textContent = conditions[currentCond];
+            }, 1500);
+        }
+    },
+
     showHelp() {
         State.isHelpOpen = true;
+        this.currentHelpPage = 1;
+        this.updateHelpPage();
         if (typeof App.pauseMarathonTimer === 'function') App.pauseMarathonTimer();
         this.elements.helpModal.classList.add("active");
     },
 
     hideHelp() {
         State.isHelpOpen = false;
+        if (this.helpIntervalId) {
+            clearInterval(this.helpIntervalId);
+            this.helpIntervalId = null;
+        }
         this.elements.helpModal.classList.remove("active");
         if (typeof App.resumeMarathonTimer === 'function') App.resumeMarathonTimer();
     },
@@ -2093,6 +2224,26 @@ const App = {
                 UI.elements.closeHelpBtn.onclick = () => UI.hideHelp();
             }
 
+            if (UI.elements.helpNextBtn) {
+                UI.elements.helpNextBtn.onclick = () => {
+                    if (UI.currentHelpPage < 4) {
+                        UI.currentHelpPage++;
+                        UI.updateHelpPage();
+                    } else {
+                        UI.hideHelp();
+                    }
+                };
+            }
+
+            if (UI.elements.helpBackBtn) {
+                UI.elements.helpBackBtn.onclick = () => {
+                    if (UI.currentHelpPage > 1) {
+                        UI.currentHelpPage--;
+                        UI.updateHelpPage();
+                    }
+                };
+            }
+
             if (UI.elements.helpModal) {
                 UI.elements.helpModal.onclick = (e) => {
                     if (e.target === UI.elements.helpModal) {
@@ -2712,33 +2863,37 @@ const App = {
                 }
                 
                 if (State.masteryLevel === 5) {
-                    const existingRecord = State.library[State.word];
-                    const newCondition = State.firstTryCount;
-                    
-                    let shouldSave = false;
-                    if (!existingRecord) {
-                        shouldSave = true;
-                    } else {
-                        const oldCondition = existingRecord.condition || 0;
-                        if (newCondition > oldCondition) {
+                    const isPracticeRun = State.currentMode === "daily" && State.dailyCompleted;
+
+                    if (!isPracticeRun) {
+                        const existingRecord = State.library[State.word];
+                        const newCondition = State.firstTryCount;
+                        
+                        let shouldSave = false;
+                        if (!existingRecord) {
                             shouldSave = true;
-                        } else if (newCondition === oldCondition && finalWPM > existingRecord.bestWPM) {
-                            shouldSave = true;
+                        } else {
+                            const oldCondition = existingRecord.condition || 0;
+                            if (newCondition > oldCondition) {
+                                shouldSave = true;
+                            } else if (newCondition === oldCondition && finalWPM > existingRecord.bestWPM) {
+                                shouldSave = true;
+                            }
                         }
-                    }
 
-                    if (shouldSave) {
-                        State.library[State.word] = { 
-                            datePerfected: Date.now(), 
-                            bestWPM: finalWPM,
-                            condition: newCondition 
-                        };
-                        State.saveLibrary();
+                        if (shouldSave) {
+                            State.library[State.word] = { 
+                                datePerfected: Date.now(), 
+                                bestWPM: finalWPM,
+                                condition: newCondition 
+                            };
+                            State.saveLibrary();
 
-                        // UI Juice: Collection
-                        const lexdexBtn = document.getElementById("instruction-display");
-                        UI.triggerFlash(lexdexBtn, "flash-gold");
-                        UI.showParticle(lexdexBtn, "+1 Collected", "gold");
+                            // UI Juice: Collection
+                            const lexdexBtn = document.getElementById("instruction-display");
+                            UI.triggerFlash(lexdexBtn, "flash-gold");
+                            UI.showParticle(lexdexBtn, "+1 Collected", "gold");
+                        }
                     }
                     
                     if (State.currentMode === "daily") {
@@ -2753,7 +2908,7 @@ const App = {
                     }
                     
                     this.playAudioCue("playPerfect");
-                    UI.showFeedback(`LEVEL 5 CLEARED! ${finalWPM} WPM (Collected)`, "perfect");
+                    UI.showFeedback(isPracticeRun ? `LEVEL 5 CLEARED! ${finalWPM} WPM (Practice)` : `LEVEL 5 CLEARED! ${finalWPM} WPM (Collected)`, "perfect");
                     UI.updatePaceFeedback(1);
                     
                     State.timeoutId = setTimeout(() => this.startNewRoom(true), 1000);

@@ -108,56 +108,71 @@
             <button id="close-help-btn" class="utility-btn" aria-label="Close" title="Close">
                 <span class="material-symbols-outlined">close</span>
             </button>
-            <h3>How LexDex Works</h3>
-            
-            <div class="help-grid">
-                <div class="help-section help-core">
-                    <h4 class="help-section-title">Core Mechanics</h4>
-                    <div class="help-item">
-                        <span class="material-symbols-outlined">track_changes</span>
-                        <div class="help-text"><strong>Hit the Target:</strong> Type the word to land within the target <span style="color: var(--success-color);">WPM</span> window. It's about rhythm, not raw speed.</div>
+            <div class="help-modal-content">
+                <div class="help-text-column">
+                    <h3 id="help-modal-title">How LexDex Works</h3>
+                    <div id="help-page-1" class="help-page active">
+                        <div class="help-section help-core">
+                            <div class="help-item">
+                                <span class="material-symbols-outlined">track_changes</span>
+                                <div class="help-text"><strong>Hit the Target:</strong> Type the word to land within the target <span style="color: var(--success-color);">WPM</span> window. It's about rhythm, not raw speed.</div>
+                            </div>
+                            <div class="help-item">
+                                <span class="material-symbols-outlined">style</span>
+                                <div class="help-text"><strong>Collect Word Cards:</strong> Hit the WPM target perfectly to capture words and expand your LexDex.</div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="help-item">
-                        <span class="material-symbols-outlined">style</span>
-                        <div class="help-text"><strong>Collect Word Cards:</strong> Hit the WPM target perfectly to capture words and expand your LexDex.</div>
-                    </div>
-                </div>
 
-                <div class="help-section help-modes">
-                    <h4 class="help-section-title">Game Modes</h4>
-                    <div class="help-item">
-                        <span class="material-symbols-outlined">favorite</span>
-                        <div class="help-text"><strong>Survival:</strong> Endless runs. Missing the target WPM or skipping a word costs a heart.</div>
+                    <div id="help-page-2" class="help-page">
+                        <div class="help-section help-modes">
+                            <div class="help-item">
+                                <span class="material-symbols-outlined">event</span>
+                                <div class="help-text"><strong>Daily:</strong> A new globally shared word every day. Clear all 5 levels to collect it.</div>
+                            </div>
+                            <div class="help-item">
+                                <span class="material-symbols-outlined">favorite</span>
+                                <div class="help-text"><strong>Survival:</strong> Endless runs. Missing the target WPM or skipping a word costs a heart.</div>
+                            </div>
+                            <div class="help-item">
+                                <span class="material-symbols-outlined">military_tech</span>
+                                <div class="help-text"><strong>Trials:</strong> Master a single word by clearing it across 5 increasing difficulty levels.</div>
+                            </div>
+                            <div class="help-item">
+                                <span class="material-symbols-outlined">timer</span>
+                                <div class="help-text"><strong>Marathon:</strong> Clear as many words as possible before the clock runs out.</div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="help-item">
-                        <span class="material-symbols-outlined">military_tech</span>
-                        <div class="help-text"><strong>Trials:</strong> Master a single word by clearing it across 5 increasing difficulty levels.</div>
-                    </div>
-                    <div class="help-item">
-                        <span class="material-symbols-outlined">timer</span>
-                        <div class="help-text"><strong>Marathon:</strong> Clear as many words as possible before the clock runs out.</div>
-                    </div>
-                </div>
 
-                <div class="help-section help-collection">
-                    <h4 class="help-section-title">The LexDex</h4>
-                    <div class="help-item">
-                        <span class="material-symbols-outlined">star</span>
-                        <div class="help-text"><strong>Rarity:</strong> Longer, complex words have more stars.</div>
+                    <div id="help-page-3" class="help-page">
+                        <div class="help-section help-collection">
+                            <div class="help-item">
+                                <span class="material-symbols-outlined">star</span>
+                                <div class="help-text"><strong>Rarity:</strong> Longer, more complex words naturally have higher rarity levels (up to 5 stars/Legendary).</div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="help-item">
-                        <span class="material-symbols-outlined">diamond</span>
-                        <div class="help-text">
-                            <strong>Condition:</strong> 
-                            <div>In Trials, clearing levels on your first try earns a better card condition (up to Mint!).</div>
-                            <div style="margin-top: 0.8rem;">In Survival and Marathon, the condition depends on the WPM you capture the word at.</div>
+
+                    <div id="help-page-4" class="help-page">
+                        <div class="help-section help-collection">
+                            <div class="help-item">
+                                <span class="material-symbols-outlined">diamond</span>
+                                <div class="help-text"><strong>Condition:</strong>
+                                    <div class="help-text">
+                                        Cards start "Poor" or "Worn" but can be upgraded to "Mint" condition!
+                                        <div style="margin-top: 0.8rem;">In Trials, clearing levels on your first try earns a better card condition.</div>
+                                        <div style="margin-top: 0.8rem;">In Daily, condition works the same as Trials, but only your first attempt of the day counts.</div>
+                                        <div style="margin-top: 0.8rem;">In Survival and Marathon, the condition depends on the WPM you capture the word at.</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="help-section help-example">
-                    <h4 class="help-section-title">Example Card</h4>
-                    <div id="help-example-card" class="library-card rarity-2 cond-2" style="max-width: 220px; flex-grow: 0; margin-top: auto; margin-bottom: auto;">
+                <div class="help-card-column">
+                    <div id="help-example-card" class="library-card rarity-2 cond-2">
                         <div class="card-finish"></div>
                         <div class="card-header">
                             <div class="card-word">WORD</div>
@@ -169,10 +184,20 @@
                         </div>
                     </div>
                 </div>
-
             </div>
-
-            <div class="help-instruction">Press ESC or click outside to close</div>
+            
+            <div class="help-footer">
+                <div class="help-dots">
+                    <span class="dot active"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                </div>
+                <div class="help-nav-buttons">
+                    <button id="help-back-btn" class="help-nav-btn" style="visibility: hidden;">Back</button>
+                    <button id="help-next-btn" class="help-nav-btn">Next</button>
+                </div>
+            </div>
         </div>
     </div>
     <div id="start-overlay" style="display: none;">
@@ -194,4 +219,3 @@
     <script src="src/script.js"></script>
 </body>
 </html>
-
