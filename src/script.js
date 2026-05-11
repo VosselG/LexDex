@@ -314,13 +314,13 @@ const Engine = {
     scaleDifficulty() {
         if (State.currentMode === "endless") {
             State.targetWPM += Math.floor(Math.random() * 3) + 1; // +1 to +3 WPM
-            // Dynamic Ramp: Base window of 10, widening by +1 for every 20 WPM over 20.
-            State.successWindow = 10 + Math.floor(Math.max(0, State.targetWPM - 20) / 20);
+            // Late-Game Dynamic Ramp: Base window of 10, widening by +2 for every 20 WPM over 120.
+            // Example: <120 WPM -> +/- 10. 140 WPM -> +/- 12. 160 WPM -> +/- 14.
+            State.successWindow = 10 + Math.floor(Math.max(0, State.targetWPM - 120) / 20) * 2;
         } else if (State.currentMode === "marathon") {
             State.targetWPM += 1; // +1 WPM per word
-            // Dynamic Ramp: Base window of 10, widening by +1 for every 20 WPM over 20.
-            // Example: 20 WPM -> +/- 10. 40 WPM -> +/- 11. 60 WPM -> +/- 12.
-            State.successWindow = 10 + Math.floor(Math.max(0, State.targetWPM - 20) / 20);
+            // Late-Game Dynamic Ramp: Base window of 10, widening by +2 for every 20 WPM over 120.
+            State.successWindow = 10 + Math.floor(Math.max(0, State.targetWPM - 120) / 20) * 2;
         } else {
             // Fallback for other modes (preserve previous behavior)
             State.targetWPM += Math.floor(Math.random() * 4) + 2; // +2 to +5 WPM

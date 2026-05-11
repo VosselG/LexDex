@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 - **Marathon Time Decay:** Fixed a logic error where Marathon time rewards decayed based on total run duration instead of remaining banked time. Rewards now properly "rubber-band" based on the time left on the clock (100% at <= 60s banked, decaying to 10% at 10 minutes banked).
 
 ### Changed
-- **Dynamic WPM Ramp (Marathon & Survival):** Replaced static and room-based success windows with a unified WPM-based dynamic ramp. The target window now smoothly expands by +1 WPM for every 20 WPM target increase over the base 20 WPM, making high-speed targets significantly fairer.
+- **Late-Game Dynamic WPM Ramp (Marathon & Survival):** Replaced static and room-based success windows with a late-game dynamic ramp (the previous dynamic ramp was deemed too lenient early on). The target window remains a strict +/- 10 WPM for the majority of the run to preserve the rhythm challenge, but now acts as an "enrage valve" at extreme speeds—widening by +2 WPM for every 20 WPM increment past 120 WPM.
 - **Marathon Mode Balancing:** Reduced the time reward multipliers for clearing words in Marathon mode to tighten pacing. 1st attempt now rewards 2x time (down from 3x), 2nd attempt rewards 1x (down from 2x), and 3rd+ attempt rewards 0.5x (down from 1x).
 
 ## [v0.9.24] - 2026-05-09
