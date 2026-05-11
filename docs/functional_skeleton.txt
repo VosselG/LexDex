@@ -1,0 +1,123 @@
+================================================================================
+LEXDEX - FUNCTIONAL REPOSITORY SKELETON
+================================================================================
+Date: 2026-05-10
+Generated for: Manual Development / Offline Reference
+--------------------------------------------------------------------------------
+
+1. FILE SYSTEM ARCHITECTURE
+---------------------------
+
+LexDex/
+|-- index.html              [THE SKELETON] UI IDs, Modals, Containers
+|-- style.css               [THE SKIN] CSS Vars, Animations, Card Visuals
+|-- docs/
+|   `-- functional_skeleton.txt [THIS FILE]
+`-- src/
+    |-- script.js           [THE BRAIN] Core Singleton Logic
+    |-- audio.js            [THE EARS] Procedural Web Audio Engine
+    `-- data/
+        `-- dictionary.js   [THE MEMORY] LEXDEX_DATABASE array
+
+
+2. SCRIPT.JS - MODULAR STRUCTURE (SINGLETONS)
+---------------------------------------------
+
++-------------------+     +--------------------------------------------------+
+|      OBJECT       |     | RESPONSIBILITY                                   |
++-------------------+     +--------------------------------------------------+
+| Config            | --> Constants: Mastery levels, anti-exploit timings.   |
++-------------------+     +--------------------------------------------------+
+| State             | --> Reactive Memory: Hearts, room, userInput, timers. |
++-------------------+     +--------------------------------------------------+
+| Engine            | --> Pure Logic: WPM math, key validation, dictionary.  |
++-------------------+     +--------------------------------------------------+
+| UI                | --> DOM Rendering: Typing display, library, tilt loop. |
++-------------------+     +--------------------------------------------------+
+| App               | --> Orchestrator: Event listeners, flow management.    |
++-------------------+     +--------------------------------------------------+
+
+
+3. INTERNAL LOGIC FLOWS
+-----------------------
+
+[A] INITIALIZATION SEQUENCE (App.init)
+--------------------------------------
+1. Load Settings (LocalStorage)
+2. Load Dictionary (Engine.loadDictionary)
+3. Show Splash (UI.showLoading)
+4. WAIT 300ms (Polish delay)
+5. Attach Listeners (Keydown, Clicks)
+6. Set Mode (URL param or default)
+7. Start Room (App.startNewRoom)
+
+
+[B] INPUT PROCESSING (App.handleInput)
+--------------------------------------
+[ KEYDOWN EVENT ]
+      |
+      v
+< START GATE OPEN? > --(YES)--> [ EXIT ]
+      |
+     (NO)
+      |
+[ UNLOCK AUDIO ]
+      |
+      v
+< HELP/LIB OPEN? > --(YES)--> [ EXIT ]
+      |
+     (NO)
+      |
+< RESULT SCREEN? > --(YES)--> [ NAVIGATE / RESTART ]
+      |
+     (NO)
+      |
+[ VALIDATE KEY ] --(FAIL)--> [ PLAY MISS AUDIO + UI SHAKE ]
+      |
+    (PASS)
+      |
+[ UPDATE STATE.userInput ]
+      |
+      v
+[ UI.renderTyping ]
+      |
+      v
+< WORD COMPLETE? > --(YES)--> [ App.handleCompletion ]
+      |
+     (NO)
+      |
+[ WAIT FOR NEXT KEY ]
+
+
+[C] COMPLETION LOGIC (App.handleCompletion)
+-------------------------------------------
+1. Lock State       : State.isComplete = true
+2. Calculate WPM    : Engine.calculateWPM()
+3. Determine Status : SUCCESS / FAILED / PERFECT
+4. Capture Card     : If PERFECT -> App.captureWord()
+5. Scale Difficulty : Engine.scaleDifficulty()
+6. Render Results   : UI.showResultScreen()
+
+
+4. DATA & STATE TRANSITIONS
+---------------------------
+
+TRIGGER             | ACTION                     | RESULTING STATE
+--------------------|----------------------------|--------------------------
+First Correct Key   | Set State.startTime        | Pace Loop Starts
+Incorrect Key       | UI.triggerShake()          | No change to userInput
+Mode Button Click   | App.setMode()              | Full State Reset
+Spacebar (Active)   | App.skipCurrentWord()      | Room reset, -1 Heart/Skip
+Enter (Result Scr)  | App.startNewRoom()         | Reset typing state
+
+
+5. DEVELOPER QUICK-START (SKELETON HOOKS)
+-----------------------------------------
+- To change Word Logic    --> Edit Engine.getRandomWord()
+- To change Win Window    --> Edit Engine.scaleDifficulty()
+- To change Input rules   --> Edit Engine.validateKey()
+- To add a UI element     --> Add ID to index.html + Entry in UI.elements
+- To add a Sound          --> Add config to AudioSystem.config.cues (audio.js)
+
+================================================================================
+EOF

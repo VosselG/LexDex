@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [v0.9.24] - 2026-05-09
 ### Added
 - **Non-Repeating Daily Words:** Overhauled the Daily Word generator to use a seeded shuffle algorithm. Words now cycle through the entire dictionary without repeating until every word has been featured once.
+- **Removed 2-letter words:** Removed 2 letter words and replaced them with a variety of other rarities (3-10+ letters).
 - **Daily Practice Mode:** Implemented logic to allow unlimited practice of the Daily Word once the initial challenge is complete. 
   - Subsequent clears are flagged as "(Practice)" and do not update card conditions or best WPM.
 

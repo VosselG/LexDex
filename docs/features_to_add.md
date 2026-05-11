@@ -31,6 +31,7 @@
 - Cloud account sync for cross-device collection progress.
 - Special holographic/foil modifiers for Mint Condition or exceptionally high WPM scores (separate from base Rarity effects).
 - Add Mythic (idk what color, but have its inside be more of a 3d effect with stars that move upwards and dissolve) and Godly (white + subtle solar flair rainbow + particles outside of the card)
+- waiiitttt I can add a 1v1 mode where users can create decks from the cards they've collected. Not sure how it'll work but one way can be to make it so each person is given a prompt with a blank word and they have to use a word to make the sentence make sense, the more the sentence makes sense AND the higher the rarity and condition of the card, the more points they get. I can get an AI to judge their grammar and such.
 
 ### Trials Card Condition Visuals (Material Integrity)
 A system to communicate a card's condition (Poor to Mint) through its physical and material properties rather than HUD text or badges.
