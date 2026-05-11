@@ -314,11 +314,13 @@ const Engine = {
     scaleDifficulty() {
         if (State.currentMode === "endless") {
             State.targetWPM += Math.floor(Math.random() * 3) + 1; // +1 to +3 WPM
-            State.successWindow = Math.max(1, 10 - Math.floor((State.room - 1) / 5));
+            // Dynamic Ramp: Base window of 10, widening by +1 for every 20 WPM over 20.
+            State.successWindow = 10 + Math.floor(Math.max(0, State.targetWPM - 20) / 20);
         } else if (State.currentMode === "marathon") {
             State.targetWPM += 1; // +1 WPM per word
-            // Keep Marathon's target window fixed for consistent pacing.
-            State.successWindow = 10;
+            // Dynamic Ramp: Base window of 10, widening by +1 for every 20 WPM over 20.
+            // Example: 20 WPM -> +/- 10. 40 WPM -> +/- 11. 60 WPM -> +/- 12.
+            State.successWindow = 10 + Math.floor(Math.max(0, State.targetWPM - 20) / 20);
         } else {
             // Fallback for other modes (preserve previous behavior)
             State.targetWPM += Math.floor(Math.random() * 4) + 2; // +2 to +5 WPM
@@ -2847,7 +2849,7 @@ const App = {
             // Success processing
             this.pauseMarathonTimer();
             
-            const multiplier = State.currentWordAttempts === 1 ? 3 : (State.currentWordAttempts === 2 ? 2 : 1);
+            const multiplier = State.currentWordAttempts === 1 ? 2 : (State.currentWordAttempts === 2 ? 1 : 0.5);
             const baseTimeAddedMs = State.word.length * multiplier * 1000;
             const rewardScale = this.getMarathonTimeRewardScale();
             const timeAddedMs = baseTimeAddedMs * rewardScale;

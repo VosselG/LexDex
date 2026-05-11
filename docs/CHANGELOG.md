@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.9.25] - 2026-05-10
+### Fixed
+- **LexDex Access on Game Over:** Fixed a bug where pressing the `TAB` key was incorrectly blocked during Marathon and Survival Game Over screens.
+
+### Changed
+- **Dynamic WPM Ramp (Marathon & Survival):** Replaced static and room-based success windows with a unified WPM-based dynamic ramp. The target window now smoothly expands by +1 WPM for every 20 WPM target increase over the base 20 WPM, making high-speed targets significantly fairer.
+- **Marathon Mode Balancing:** Reduced the time reward multipliers for clearing words in Marathon mode to tighten pacing. 1st attempt now rewards 2x time (down from 3x), 2nd attempt rewards 1x (down from 2x), and 3rd+ attempt rewards 0.5x (down from 1x).
+
 ## [v0.9.24] - 2026-05-09
 ### Added
 - **Non-Repeating Daily Words:** Overhauled the Daily Word generator to use a seeded shuffle algorithm. Words now cycle through the entire dictionary without repeating until every word has been featured once.
