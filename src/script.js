@@ -27,7 +27,7 @@ const Config = {
 
 // 2. State Management
 const State = {
-    currentMode: "endless",
+    currentMode: "survival",
     timeoutId: null,
     masteryLevel: 1,
 
@@ -67,7 +67,7 @@ const State = {
         this.hearts = 3;
         this.targetWPM = 20;
         this.perfectsScored = 0;
-        this.successWindow = this.currentMode === "endless"
+        this.successWindow = this.currentMode === "survival"
             ? 10
             : (this.currentMode === "marathon" ? 10 : 5);
     },
@@ -87,7 +87,7 @@ const State = {
     loadLibrary() {
         const key = `lexdex_library_${this.currentMode}`;
         
-        if (this.currentMode === "endless" && !localStorage.getItem(key)) {
+        if (this.currentMode === "survival" && !localStorage.getItem(key)) {
             const legacy = localStorage.getItem('lexdex_library');
             if (legacy) {
                 localStorage.setItem(key, legacy);
@@ -113,7 +113,7 @@ const State = {
     },
 
     saveTrialsState() {
-        if (this.currentMode !== "mastery") return;
+        if (this.currentMode !== "trials") return;
         localStorage.setItem("lexdex_trials_state", JSON.stringify({
             word: this.word,
             masteryLevel: this.masteryLevel,
@@ -312,7 +312,7 @@ const Engine = {
     },
 
     scaleDifficulty() {
-        if (State.currentMode === "endless") {
+        if (State.currentMode === "survival") {
             State.targetWPM += Math.floor(Math.random() * 3) + 1; // +1 to +3 WPM
             // Late-Game Dynamic Ramp: Base window of 10, widening by +2 for every 20 WPM over 120.
             // Example: <120 WPM -> +/- 10. 140 WPM -> +/- 12. 160 WPM -> +/- 14.
@@ -843,7 +843,7 @@ const UI = {
     },
 
     renderHUD() {
-        if (State.currentMode === "endless") {
+        if (State.currentMode === "survival") {
             this.elements.hearts.style.display = "inline";
             this.elements.timerDisplay.style.display = "none";
             this.elements.room.textContent = `Room ${State.room}`;
@@ -853,7 +853,7 @@ const UI = {
                 this.elements.skipButton.style.display = "inline-block";
                 this.elements.skipButton.textContent = "Space = Skip";
             }
-        } else if (State.currentMode === "mastery") {
+        } else if (State.currentMode === "trials") {
             this.elements.hearts.style.display = "none";
             this.elements.timerDisplay.style.display = "none";
             this.elements.room.textContent = `Level ${State.masteryLevel}/5`;
@@ -963,7 +963,7 @@ const UI = {
             const shareText = `I just cleared ${State.wordsCleared} words and survived for ${mm}:${ss} on Marathon mode in LexDex! Can you beat my run?\n\nPlay here: ${App.getModeShareUrl("marathon")}`;
             this.elements.shareBtn.dataset.shareText = shareText;
             this.elements.resultShare.style.display = "block";
-        } else if (State.currentMode === "endless" && status === "GAME OVER") {
+        } else if (State.currentMode === "survival" && status === "GAME OVER") {
             this.elements.resultWPM.style.display = "none";
             this.elements.resultMarathonStats.style.display = "none";
             this.elements.resultEndlessStats.style.display = "block";
@@ -971,7 +971,7 @@ const UI = {
             this.elements.resultRoomReached.textContent = `Room Reached: ${State.room}`;
             this.elements.resultPerfectsScored.textContent = `Perfects: ${State.perfectsScored}`;
 
-            const shareText = `I just reached Room ${State.room} with ${State.perfectsScored} perfects on Survival mode in LexDex! Can you beat my run?\n\nPlay here: ${App.getModeShareUrl("endless")}`;
+            const shareText = `I just reached Room ${State.room} with ${State.perfectsScored} perfects on Survival mode in LexDex! Can you beat my run?\n\nPlay here: ${App.getModeShareUrl("survival")}`;
             this.elements.shareBtn.dataset.shareText = shareText;
             this.elements.resultShare.style.display = "block";
         } else {
@@ -1631,7 +1631,7 @@ const UI = {
         this.stopAllCardScrambles();
         this.resetAllMiniTilts();
 
-        const modeName = State.currentMode === "endless"
+        const modeName = State.currentMode === "survival"
             ? "Survival"
             : (State.currentMode === "marathon" ? "Marathon" : (State.currentMode === "daily" ? "Daily" : "Trials"));
         this.elements.libraryTitle.textContent = `LexDex: ${modeName}`;
@@ -1772,20 +1772,15 @@ const App = {
 
     normalizeMode(modeName) {
         const normalized = (modeName || "").toLowerCase();
-        if (normalized === "endless" || normalized === "survival") return "endless";
-        if (normalized === "mastery" || normalized === "trials") return "mastery";
+        if (normalized === "survival") return "survival";
+        if (normalized === "trials") return "trials";
         if (normalized === "marathon") return "marathon";
         if (normalized === "daily") return "daily";
         return null;
     },
 
     toPublicModeName(modeName) {
-        const normalized = this.normalizeMode(modeName);
-        if (normalized === "endless") return "survival";
-        if (normalized === "mastery") return "trials";
-        if (normalized === "marathon") return "marathon";
-        if (normalized === "daily") return "daily";
-        return null;
+        return this.normalizeMode(modeName);
     },
 
     getModeFromUrl() {
@@ -1919,7 +1914,7 @@ const App = {
     },
 
     shouldTriggerNearEndStall(nowMs) {
-        if (State.currentMode !== "endless") return false;
+        if (State.currentMode !== "survival") return false;
         if (!State.startTime || State.isComplete) return false;
         if (!State.lastCorrectKeyAt || State.userInput.length === 0) return false;
         if (State.keyIntervalsMs.length < Config.antiExploit.nearEndMinSamples) return false;
@@ -2013,7 +2008,7 @@ const App = {
 
         const mode = State.currentMode;
 
-        if (mode === "mastery") {
+        if (mode === "trials") {
             if (State.trialsSkips <= 0) {
                 this.playAudioCue("playFailure");
                 UI.showFeedback("No Skips Left!", "error");
@@ -2041,7 +2036,7 @@ const App = {
             return;
         }
 
-        if (mode === "endless") {
+        if (mode === "survival") {
             // Survival: lose one heart and advance to next word (no collection)
             State.hearts = Math.max(0, State.hearts - 1);
             UI.renderHUD();
@@ -2312,7 +2307,7 @@ const App = {
                         }
                     } catch(e) {}
                 }
-                initialMode = dailyCompleted ? "endless" : "daily";
+                initialMode = dailyCompleted ? "survival" : "daily";
             }
             this.setMode(initialMode);
             this.setUrlModeParam(initialMode);
@@ -2321,7 +2316,7 @@ const App = {
     },
 
     setMode(modeName) {
-        const normalizedMode = this.normalizeMode(modeName) || "endless";
+        const normalizedMode = this.normalizeMode(modeName) || "survival";
 
         if (State.timeoutId) {
             clearTimeout(State.timeoutId);
@@ -2344,7 +2339,7 @@ const App = {
         State.lastResult = null; // Clear state on mode switch
         
         let loadedState = false;
-        if (normalizedMode === "endless" || normalizedMode === "marathon") {
+        if (normalizedMode === "survival" || normalizedMode === "marathon") {
             State.resetRun();
             if (normalizedMode === "marathon") {
                 State.wordsCleared = 0;
@@ -2352,7 +2347,7 @@ const App = {
                 State.marathonEndTime = 0;
                 UI.renderTimer(60000);
             }
-        } else if (normalizedMode === "mastery") {
+        } else if (normalizedMode === "trials") {
             loadedState = State.loadTrialsState();
             if (!loadedState) {
                 State.masteryLevel = 1;
@@ -2372,7 +2367,7 @@ const App = {
     startNewRoom(isNewRun = false) {
         State.hasFailedCurrentLevel = false;
 
-        if (State.currentMode === "endless" || State.currentMode === "marathon") {
+        if (State.currentMode === "survival" || State.currentMode === "marathon") {
             State.firstTryCount = 0;
             if (isNewRun) {
                 State.resetRun();
@@ -2389,7 +2384,7 @@ const App = {
                 const oldWPM = State.targetWPM;
                 if (State.lastResult === "SUCCESS") {
                     // Progression: Word was cleared successfully
-                    if (State.currentMode === "endless") {
+                    if (State.currentMode === "survival") {
                         State.room++;
                         UI.renderHUD();
                         UI.triggerFlash(UI.elements.room, "pulse-glow");
@@ -2406,7 +2401,7 @@ const App = {
                 }
                 State.word = Engine.getRandomWord();
             }
-        } else if (State.currentMode === "mastery" || State.currentMode === "daily") {
+        } else if (State.currentMode === "trials" || State.currentMode === "daily") {
             if (isNewRun) {
                 // Word Reset: check if we just cleared Level 5
                 if (State.lastResult === "SUCCESS") {
@@ -2417,7 +2412,7 @@ const App = {
                 }
                 State.firstTryCount = 0;
                 State.word = State.currentMode === "daily" ? Engine.getDailyWord() : Engine.getRandomWord();
-                if (State.currentMode === "mastery") State.saveTrialsState();
+                if (State.currentMode === "trials") State.saveTrialsState();
                 else State.saveDailyState();
             } else {
                 // Progression logic for Mastery (Level 1->2, etc.)
@@ -2429,7 +2424,7 @@ const App = {
                         UI.triggerFlash(UI.elements.target, "pulse-glow");
                     }
                 }
-                if (State.currentMode === "mastery") State.saveTrialsState();
+                if (State.currentMode === "trials") State.saveTrialsState();
                 else State.saveDailyState();
             }
             State.lastResult = null; // Clear success state after use
@@ -2481,7 +2476,7 @@ const App = {
             if (State.isHelpOpen) return;
 
             const isGameOver = State.isResultScreen && (
-                (State.currentMode === "endless" && State.hearts <= 0) || 
+                (State.currentMode === "survival" && State.hearts <= 0) || 
                 (State.currentMode === "marathon" && State.lastResult === "FAILED")
             );
 
@@ -2497,7 +2492,7 @@ const App = {
         // Allow left/right arrows to switch modes if we haven't started typing
         if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && State.userInput.length === 0 && !State.isResultScreen && !State.isComplete) {
             e.preventDefault();
-            const modes = ["daily", "endless", "mastery", "marathon"];
+            const modes = ["daily", "survival", "trials", "marathon"];
             const currentIndex = modes.indexOf(State.currentMode);
             if (currentIndex !== -1) {
                 let newIndex = e.key === "ArrowLeft" ? currentIndex - 1 : currentIndex + 1;
@@ -2518,7 +2513,7 @@ const App = {
                 e.preventDefault();
                 // If it's a GAME OVER for modes that require a full reset (endless when hearts depleted,
                 // or marathon when the run failed), start a fresh run; otherwise continue normally.
-                if (State.currentMode === "endless" && State.hearts <= 0) {
+                if (State.currentMode === "survival" && State.hearts <= 0) {
                     this.startNewRoom(true);
                 } else if (State.currentMode === "marathon" && State.lastResult === "FAILED") {
                     this.startNewRoom(true);
@@ -2599,7 +2594,7 @@ const App = {
     },
 
     startPaceLoop() {
-        if (State.currentMode === "mastery") return;
+        if (State.currentMode === "trials") return;
 
         const loop = () => {
             if (State.isComplete) return;
@@ -2713,7 +2708,7 @@ const App = {
         }
         UI.updatePaceFeedback(0);
         
-        if (State.currentMode === "endless") {
+        if (State.currentMode === "survival") {
             State.hearts--;
             
             // UI Juice: Heart loss
@@ -2773,7 +2768,7 @@ const App = {
         const wpm = this.computeFinalWPM(durationMs);
         const finalWPM = Math.round(wpm);
         
-        if (State.currentMode === "endless") {
+        if (State.currentMode === "survival") {
             const minTarget = State.targetWPM - State.successWindow;
             const maxTarget = State.targetWPM + State.successWindow;
             const isExactTarget = finalWPM === State.targetWPM;
@@ -2786,7 +2781,7 @@ const App = {
                 State.perfectsScored++;
 
                 // Award a heart for perfect collection in Survival (endless)
-                if (State.currentMode === "endless") {
+                if (State.currentMode === "survival") {
                     State.hearts = (typeof State.hearts === 'number') ? State.hearts + 1 : 1;
                     
                     // UI Juice: Perfect collection & Heart gain
@@ -2865,7 +2860,7 @@ const App = {
             State.currentWordAttempts = 1;
             
             State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
-        } else if (State.currentMode === "mastery" || State.currentMode === "daily") {
+        } else if (State.currentMode === "trials" || State.currentMode === "daily") {
             const range = Config.masteryLevels[State.masteryLevel];
             
             if (finalWPM >= range.min && finalWPM <= range.max) {
@@ -2911,7 +2906,7 @@ const App = {
                     
                     if (State.currentMode === "daily") {
                         State.dailyCompleted = true;
-                    } else if (State.currentMode === "mastery" && State.trialsSkips < 5) {
+                    } else if (State.currentMode === "trials" && State.trialsSkips < 5) {
                         State.trialsSkips++;
                         localStorage.setItem("lexdex_trials_skips", State.trialsSkips);
                         
