@@ -2467,12 +2467,17 @@ const App = {
             return;
         }
 
-        // Only allow Tab if we haven't started typing and not on result screen
+        // Only allow Tab if we haven't started typing and not on result screen (unless Game Over)
         if (e.key === "Tab") {
             e.preventDefault();
             if (State.isHelpOpen) return;
 
-            if (State.userInput.length === 0 && !State.isResultScreen && !State.isComplete) {
+            const isGameOver = State.isResultScreen && (
+                (State.currentMode === "endless" && State.hearts <= 0) || 
+                (State.currentMode === "marathon" && State.lastResult === "FAILED")
+            );
+
+            if ((State.userInput.length === 0 && !State.isResultScreen && !State.isComplete) || isGameOver) {
                 UI.toggleLibrary();
             }
             return;
