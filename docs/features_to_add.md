@@ -20,6 +20,11 @@
 - In the How LexDex works, using the same style, add a 4th panel to the right side that has an example card (with the effects) + the rarities + conditions.
 
 ## To Do
+- **Settings Modal:** Add a settings modal to the top right corner (replacing the standalone audio toggle icon). It should include:
+  - Audio slider + toggle.
+  - UI visibility/dimming toggle (controls top-left, top-right, and bottom-right elements).
+  - **Focus Mode:** An option where, during an active typing session, everything except the bottom HUD disappears until the user moves their mouse.
+- **Letter-Specific Audio:** Update the typing sound engine so that each specific letter has its own unique, consistent frequency, creating a distinct "melody" for each word rather than random pitches.
 - Perks and upgrades during runs (e.g., "Second Chance", "Window Expansion").
 - Daily Challenge mode with synchronized daily seed/targets.
 - Daily leaderboard for global comparison.
