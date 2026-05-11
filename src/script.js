@@ -2007,6 +2007,7 @@ const App = {
         if (State.isResultScreen || State.isComplete) return;
 
         const mode = State.currentMode;
+        if (mode === "daily") return; // Skipping disabled in daily mode
 
         if (mode === "trials") {
             if (State.trialsSkips <= 0) {
