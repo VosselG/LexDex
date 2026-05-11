@@ -2492,7 +2492,7 @@ const App = {
         // Allow left/right arrows to switch modes if we haven't started typing
         if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && State.userInput.length === 0 && !State.isResultScreen && !State.isComplete) {
             e.preventDefault();
-            const modes = ["daily", "survival", "trials", "marathon"];
+            const modes = ["daily", "trials", "survival", "marathon"];
             const currentIndex = modes.indexOf(State.currentMode);
             if (currentIndex !== -1) {
                 let newIndex = e.key === "ArrowLeft" ? currentIndex - 1 : currentIndex + 1;
