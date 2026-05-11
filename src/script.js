@@ -1882,18 +1882,24 @@ const App = {
     },
 
     getMarathonTimeRewardScale(nowMs = Date.now()) {
-        // Reward stays at 100% until 1:00 elapsed, then linearly decays to 10% by 10:00.
+        // Reward stays at 100% until 1:00 is banked, then linearly decays to 10% by 10:00 banked.
         const decayStartMs = 60_000;
         const decayEndMs = 600_000;
         const minScale = 0.1;
 
-        if (!State.runStartMs || State.runStartMs <= 0) return 1;
+        let timeLeftMs = 0;
+        if (typeof State.marathonRemainingTime === 'number') {
+            timeLeftMs = Math.max(0, State.marathonRemainingTime);
+        } else if (State.marathonEndTime) {
+            timeLeftMs = Math.max(0, State.marathonEndTime - nowMs);
+        } else {
+            return 1;
+        }
 
-        const elapsedMs = Math.max(0, nowMs - State.runStartMs);
-        if (elapsedMs <= decayStartMs) return 1;
-        if (elapsedMs >= decayEndMs) return minScale;
+        if (timeLeftMs <= decayStartMs) return 1;
+        if (timeLeftMs >= decayEndMs) return minScale;
 
-        const t = (elapsedMs - decayStartMs) / (decayEndMs - decayStartMs);
+        const t = (timeLeftMs - decayStartMs) / (decayEndMs - decayStartMs);
         return 1 - (t * (1 - minScale));
     },
 

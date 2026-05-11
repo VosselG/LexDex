@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [v0.9.25] - 2026-05-10
 ### Fixed
 - **LexDex Access on Game Over:** Fixed a bug where pressing the `TAB` key was incorrectly blocked during Marathon and Survival Game Over screens.
+- **Marathon Time Decay:** Fixed a logic error where Marathon time rewards decayed based on total run duration instead of remaining banked time. Rewards now properly "rubber-band" based on the time left on the clock (100% at <= 60s banked, decaying to 10% at 10 minutes banked).
 
 ### Changed
 - **Dynamic WPM Ramp (Marathon & Survival):** Replaced static and room-based success windows with a unified WPM-based dynamic ramp. The target window now smoothly expands by +1 WPM for every 20 WPM target increase over the base 20 WPM, making high-speed targets significantly fairer.

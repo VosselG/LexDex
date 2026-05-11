@@ -569,6 +569,7 @@ body, html {
     justify-content: center;
     align-items: center;
     text-align: center;
+    z-index: 2;
 }
 .mini-card .card-word { 
     font-size: 1.0rem; 
@@ -584,6 +585,7 @@ body, html {
     filter: grayscale(0.9);
     cursor: default;
     border: none;
+    z-index: 1;
 }
 .mini-card.undiscovered::before {
     content: "";
