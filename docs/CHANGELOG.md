@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 - **Interactive Targets:** In Practice mode, users can manually adjust their target WPM and success window by clicking and dragging vertically on the HUD values. The cursor seamlessly locks and hides during adjustment for a smooth scrolling experience.
 - **Practice State Persistence:** Custom WPM and window targets in Practice mode are now automatically saved to local storage and restored across sessions.
 - **Quick Reset:** Double-clicking the interactive target values in Practice mode instantly resets them to their defaults (20 WPM, +/- 5).
+- **Practice Counter:** The HUD in Practice mode now dynamically tracks and displays "Cleared: X" instead of static text. This counter automatically resets to 0 whenever a new run is started or whenever the custom targets are adjusted.
 
 ### Changed
 - **Immediate Miss Penalty:** Updated the core typing mechanic so that typing an incorrect letter instantly triggers a failure (acting as a "Miss" and immediately resetting the word), matching the punishment for falling outside the WPM window.

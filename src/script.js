@@ -57,6 +57,7 @@ const State = {
     marathonEndTime: 0,
     currentWordAttempts: 1,
     wordsCleared: 0,
+    practiceCleared: 0,
     runStartMs: 0,
     marathonLoopId: null,
     perfectsScored: 0,
@@ -66,6 +67,7 @@ const State = {
         this.room = 1;
         this.hearts = 3;
         this.perfectsScored = 0;
+        this.practiceCleared = 0;
         
         if (this.currentMode === "practice") {
             this.loadPracticeState();
@@ -923,7 +925,7 @@ const UI = {
         } else if (State.currentMode === "practice") {
             this.elements.hearts.style.display = "none";
             this.elements.timerDisplay.style.display = "none";
-            this.elements.room.textContent = "Practice";
+            this.elements.room.textContent = `Cleared: ${State.practiceCleared || 0}`;
             this.elements.target.innerHTML = `Target: <span id="target-wpm-val" class="draggable-val" title="Drag to adjust WPM">${State.targetWPM}</span> WPM (+/- <span id="target-window-val" class="draggable-val" title="Drag to adjust window">${State.successWindow}</span>)`;
             if (this.elements.skipButton) {
                 this.elements.skipButton.style.display = "inline-block";
@@ -985,15 +987,26 @@ const UI = {
                     let currentVal = type === 'wpm' ? State.targetWPM : State.successWindow;
                     currentVal += delta;
                     
+                    let changed = false;
                     if (type === 'wpm') {
                         currentVal = Math.max(10, Math.min(200, currentVal));
-                        State.targetWPM = currentVal;
+                        if (State.targetWPM !== currentVal) {
+                            State.targetWPM = currentVal;
+                            changed = true;
+                        }
                     } else {
                         currentVal = Math.max(1, Math.min(50, currentVal));
-                        State.successWindow = currentVal;
+                        if (State.successWindow !== currentVal) {
+                            State.successWindow = currentVal;
+                            changed = true;
+                        }
                     }
                     el.textContent = currentVal;
                     State.savePracticeState();
+                    if (changed) {
+                        State.practiceCleared = 0;
+                        UI.renderHUD();
+                    }
                 }
             };
 
@@ -1017,14 +1030,21 @@ const UI = {
                 const now = performance.now();
                 if (now - lastClickTime < 300) {
                     // Double click logic
+                    let changed = false;
                     if (type === 'wpm') {
+                        if (State.targetWPM !== 20) changed = true;
                         State.targetWPM = 20;
                         el.textContent = State.targetWPM;
                     } else {
+                        if (State.successWindow !== 5) changed = true;
                         State.successWindow = 5;
                         el.textContent = State.successWindow;
                     }
                     State.savePracticeState();
+                    if (changed) {
+                        State.practiceCleared = 0;
+                        UI.renderHUD();
+                    }
                     
                     if (document.pointerLockElement === el) {
                         document.exitPointerLock();
@@ -2241,6 +2261,14 @@ const App = {
             return;
         }
 
+        if (mode === "practice") {
+            this.playAudioCue("playFailure");
+            UI.showFeedback("Skipped", "error");
+            State.lastResult = "FAILED";
+            State.timeoutId = setTimeout(() => this.startNewRoom(false), 400);
+            return;
+        }
+
         // Fallback: treat as regular failure
         this.triggerFailure(null, "Skipped");
     },
@@ -2486,7 +2514,7 @@ const App = {
         State.lastResult = null; // Clear state on mode switch
         
         let loadedState = false;
-        if (normalizedMode === "survival" || normalizedMode === "marathon") {
+        if (normalizedMode === "survival" || normalizedMode === "marathon" || normalizedMode === "practice") {
             State.resetRun();
             if (normalizedMode === "marathon") {
                 State.wordsCleared = 0;
@@ -2537,6 +2565,10 @@ const App = {
                         UI.triggerFlash(UI.elements.room, "pulse-glow");
                     } else if (State.currentMode === "marathon") {
                         State.wordsCleared++;
+                        UI.renderHUD();
+                        UI.triggerFlash(UI.elements.room, "pulse-glow");
+                    } else if (State.currentMode === "practice") {
+                        State.practiceCleared++;
                         UI.renderHUD();
                         UI.triggerFlash(UI.elements.room, "pulse-glow");
                     }
