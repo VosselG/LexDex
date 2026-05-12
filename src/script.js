@@ -1005,7 +1005,7 @@ const UI = {
                     State.savePracticeState();
                     if (changed) {
                         State.practiceCleared = 0;
-                        UI.renderHUD();
+                        UI.elements.room.textContent = `Cleared: 0`;
                     }
                 }
             };
@@ -1043,7 +1043,7 @@ const UI = {
                     State.savePracticeState();
                     if (changed) {
                         State.practiceCleared = 0;
-                        UI.renderHUD();
+                        UI.elements.room.textContent = `Cleared: 0`;
                     }
                     
                     if (document.pointerLockElement === el) {
