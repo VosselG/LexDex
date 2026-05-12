@@ -796,7 +796,27 @@ body, html {
     font-size: 0.8rem;
     padding: 0.2rem 0.5rem;
 }
-.library-instruction { text-align: center; margin-top: 2rem; opacity: 0.5; font-size: 0.9rem; }
+
+.draggable-val {
+    cursor: ns-resize;
+    user-select: none;
+    display: inline-block;
+    padding: 0 0.2rem;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.draggable-val:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.1);
+}
+
+.draggable-val.dragging {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.2);
+    cursor: none; /* Hide cursor during drag if pointer lock isn't fully supported */
+}
 
 /* HUD Rarity Coloring */
 #rarity-display.hud-rarity-1 { color: #ffffff; } /* Common */

@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.9.26] - 2026-05-12
+### Added
+- **Practice Mode:** Added a 5th game mode called "Practice".
+- **Interactive Targets:** In Practice mode, users can manually adjust their target WPM and success window by clicking and dragging vertically on the HUD values. The cursor seamlessly locks and hides during adjustment for a smooth scrolling experience.
+- **Practice State Persistence:** Custom WPM and window targets in Practice mode are now automatically saved to local storage and restored across sessions.
+- **Quick Reset:** Double-clicking the interactive target values in Practice mode instantly resets them to their defaults (20 WPM, +/- 5).
+
+### Changed
+- **Immediate Miss Penalty:** Updated the core typing mechanic so that typing an incorrect letter instantly triggers a failure (acting as a "Miss" and immediately resetting the word), matching the punishment for falling outside the WPM window.
+
 ## [v0.9.25] - 2026-05-10
 ### Fixed
 - **LexDex Access on Game Over:** Fixed a bug where pressing the `TAB` key was incorrectly blocked during Marathon and Survival Game Over screens.

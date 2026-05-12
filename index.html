@@ -19,6 +19,7 @@
             <button class="nav-btn" data-mode="trials">Trials</button>
             <button class="nav-btn active" data-mode="survival">Survival</button>
             <button class="nav-btn" data-mode="marathon">Marathon</button>
+            <button class="nav-btn" data-mode="practice">Practice</button>
         </div>
     </div>
     <div id="utility-controls">
@@ -62,7 +63,7 @@
         <span id="room-display">Room 1</span>
         <span id="hearts-display">❤️❤️❤️</span>
         <span id="timer-display" style="display: none;">01:00</span>
-        <span id="target-display">Target: 20 WPM (+/- 5)</span>
+        <span id="target-display">Target: <span id="target-wpm-val">20</span> WPM (+/- <span id="target-window-val">5</span>)</span>
         <span id="rarity-display"></span>
         <button id="skip-button" onclick="App.skipCurrentWord()" title="Press Space to skip current word (+1 skip every 5 minutes!)">Space = Skip</button>
         <button id="instruction-display" onclick="UI.toggleLibrary()" title="Open LexDex Library">TAB = LexDex</button>

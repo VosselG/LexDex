@@ -65,11 +65,16 @@ const State = {
     resetRun() {
         this.room = 1;
         this.hearts = 3;
-        this.targetWPM = 20;
         this.perfectsScored = 0;
-        this.successWindow = this.currentMode === "survival"
-            ? 10
-            : (this.currentMode === "marathon" ? 10 : 5);
+        
+        if (this.currentMode === "practice") {
+            this.loadPracticeState();
+        } else {
+            this.targetWPM = 20;
+            this.successWindow = this.currentMode === "survival"
+                ? 10
+                : (this.currentMode === "marathon" ? 10 : 5);
+        }
     },
 
     resetTyping() {
@@ -172,6 +177,31 @@ const State = {
         this.firstTryCount = 0;
         this.hasFailedCurrentLevel = false;
         this.dailyCompleted = false;
+        return false;
+    },
+
+    savePracticeState() {
+        if (this.currentMode !== "practice") return;
+        localStorage.setItem("lexdex_practice_state", JSON.stringify({
+            targetWPM: this.targetWPM,
+            successWindow: this.successWindow
+        }));
+    },
+
+    loadPracticeState() {
+        const saved = localStorage.getItem("lexdex_practice_state");
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                if (parsed.targetWPM && parsed.successWindow) {
+                    this.targetWPM = parsed.targetWPM;
+                    this.successWindow = parsed.successWindow;
+                    return true;
+                }
+            } catch(e) {}
+        }
+        this.targetWPM = 20;
+        this.successWindow = 5;
         return false;
     }
 };
@@ -766,6 +796,8 @@ const UI = {
         room: document.getElementById("room-display"),
         hearts: document.getElementById("hearts-display"),
         target: document.getElementById("target-display"),
+        targetWpmVal: document.getElementById("target-wpm-val"),
+        targetWindowVal: document.getElementById("target-window-val"),
         wordDisplay: document.getElementById("word-display"),
         
         gameContainer: document.getElementById("game-container"),
@@ -843,45 +875,62 @@ const UI = {
     },
 
     renderHUD() {
+        const lexdexBtn = document.getElementById("instruction-display");
+
         if (State.currentMode === "survival") {
             this.elements.hearts.style.display = "inline";
             this.elements.timerDisplay.style.display = "none";
             this.elements.room.textContent = `Room ${State.room}`;
             this.elements.hearts.textContent = "❤️".repeat(State.hearts) || "💔";
-            this.elements.target.textContent = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
+            this.elements.target.innerHTML = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
             if (this.elements.skipButton) {
                 this.elements.skipButton.style.display = "inline-block";
                 this.elements.skipButton.textContent = "Space = Skip";
             }
+            if (lexdexBtn) lexdexBtn.style.display = "inline-block";
         } else if (State.currentMode === "trials") {
             this.elements.hearts.style.display = "none";
             this.elements.timerDisplay.style.display = "none";
             this.elements.room.textContent = `Level ${State.masteryLevel}/5`;
             const range = Config.masteryLevels[State.masteryLevel];
-            this.elements.target.textContent = `Target: ${range.min}-${range.max} WPM`;
+            this.elements.target.innerHTML = `Target: ${range.min}-${range.max} WPM`;
             if (this.elements.skipButton) {
                 this.elements.skipButton.style.display = "inline-block";
                 this.elements.skipButton.textContent = `Space = Skip (${State.trialsSkips}/5)`;
                 this.elements.skipButton.title = "Press Space to skip current word (+1 skip every 5 minutes!)";
             }
+            if (lexdexBtn) lexdexBtn.style.display = "inline-block";
         } else if (State.currentMode === "marathon") {
             this.elements.hearts.style.display = "none";
             this.elements.timerDisplay.style.display = "inline";
             this.elements.room.textContent = `Cleared: ${State.wordsCleared}`;
-            this.elements.target.textContent = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
+            this.elements.target.innerHTML = `Target: ${State.targetWPM} WPM (+/- ${State.successWindow})`;
             if (this.elements.skipButton) {
                 this.elements.skipButton.style.display = "inline-block";
                 this.elements.skipButton.textContent = "Space = Skip";
             }
+            if (lexdexBtn) lexdexBtn.style.display = "inline-block";
         } else if (State.currentMode === "daily") {
             this.elements.hearts.style.display = "none";
             this.elements.timerDisplay.style.display = "none";
             this.elements.room.textContent = `Level ${State.masteryLevel}/5`;
             const range = Config.masteryLevels[State.masteryLevel];
-            this.elements.target.textContent = `Target: ${range.min}-${range.max} WPM`;
+            this.elements.target.innerHTML = `Target: ${range.min}-${range.max} WPM`;
             if (this.elements.skipButton) {
                 this.elements.skipButton.style.display = "none"; // No skipping the daily word
             }
+            if (lexdexBtn) lexdexBtn.style.display = "inline-block";
+        } else if (State.currentMode === "practice") {
+            this.elements.hearts.style.display = "none";
+            this.elements.timerDisplay.style.display = "none";
+            this.elements.room.textContent = "Practice";
+            this.elements.target.innerHTML = `Target: <span id="target-wpm-val" class="draggable-val" title="Drag to adjust WPM">${State.targetWPM}</span> WPM (+/- <span id="target-window-val" class="draggable-val" title="Drag to adjust window">${State.successWindow}</span>)`;
+            if (this.elements.skipButton) {
+                this.elements.skipButton.style.display = "inline-block";
+                this.elements.skipButton.textContent = "Space = Skip";
+            }
+            if (lexdexBtn) lexdexBtn.style.display = "none";
+            this.setupDraggableTargets();
         }
 
         const rarity = Engine.getWordRarity(State.word);
@@ -907,6 +956,102 @@ const UI = {
         } else {
             this.elements.timerDisplay.classList.remove("danger");
         }
+    },
+
+    setupDraggableTargets() {
+        const wpmVal = document.getElementById("target-wpm-val");
+        const windowVal = document.getElementById("target-window-val");
+        if (!wpmVal || !windowVal) return;
+
+        const handleDrag = (el, type) => {
+            // Remove old listeners to prevent duplicates
+            el.onpointerdown = null;
+            el.ondblclick = null;
+            
+            let isDragging = false;
+            let accumulator = 0;
+            let lastClickTime = 0;
+
+            const onMove = (e) => {
+                if (!isDragging) return;
+                
+                // When pointer is locked, movementY gives the delta
+                accumulator -= e.movementY; // Scrolling up (negative movementY) increases value
+                
+                if (Math.abs(accumulator) >= 5) {
+                    const delta = Math.floor(accumulator / 5);
+                    accumulator -= delta * 5;
+                    
+                    let currentVal = type === 'wpm' ? State.targetWPM : State.successWindow;
+                    currentVal += delta;
+                    
+                    if (type === 'wpm') {
+                        currentVal = Math.max(10, Math.min(200, currentVal));
+                        State.targetWPM = currentVal;
+                    } else {
+                        currentVal = Math.max(1, Math.min(50, currentVal));
+                        State.successWindow = currentVal;
+                    }
+                    el.textContent = currentVal;
+                    State.savePracticeState();
+                }
+            };
+
+            const onUp = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                el.classList.remove("dragging");
+                
+                document.removeEventListener("pointermove", onMove);
+                document.removeEventListener("pointerup", onUp);
+                
+                if (document.pointerLockElement === el) {
+                    document.exitPointerLock();
+                }
+            };
+
+            el.onpointerdown = (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                e.preventDefault();
+
+                const now = performance.now();
+                if (now - lastClickTime < 300) {
+                    // Double click logic
+                    if (type === 'wpm') {
+                        State.targetWPM = 20;
+                        el.textContent = State.targetWPM;
+                    } else {
+                        State.successWindow = 5;
+                        el.textContent = State.successWindow;
+                    }
+                    State.savePracticeState();
+                    
+                    if (document.pointerLockElement === el) {
+                        document.exitPointerLock();
+                    }
+                    isDragging = false;
+                    el.classList.remove("dragging");
+                    return;
+                }
+                lastClickTime = now;
+                
+                isDragging = true;
+                accumulator = 0;
+                el.classList.add("dragging");
+
+                try {
+                    el.requestPointerLock();
+                } catch(err) {
+                    console.warn("Pointer lock not available", err);
+                }
+
+                document.addEventListener("pointermove", onMove);
+                document.addEventListener("pointerup", onUp);
+            };
+        };
+
+        handleDrag(wpmVal, 'wpm');
+        handleDrag(windowVal, 'window');
     },
 
     showTimeFeedback(secondsAdded) {
@@ -1776,6 +1921,7 @@ const App = {
         if (normalized === "trials") return "trials";
         if (normalized === "marathon") return "marathon";
         if (normalized === "daily") return "daily";
+        if (normalized === "practice") return "practice";
         return null;
     },
 
@@ -2368,7 +2514,7 @@ const App = {
     startNewRoom(isNewRun = false) {
         State.hasFailedCurrentLevel = false;
 
-        if (State.currentMode === "survival" || State.currentMode === "marathon") {
+        if (State.currentMode === "survival" || State.currentMode === "marathon" || State.currentMode === "practice") {
             State.firstTryCount = 0;
             if (isNewRun) {
                 State.resetRun();
@@ -2394,7 +2540,9 @@ const App = {
                         UI.renderHUD();
                         UI.triggerFlash(UI.elements.room, "pulse-glow");
                     }
-                    Engine.scaleDifficulty();
+                    if (State.currentMode !== "practice") {
+                        Engine.scaleDifficulty();
+                    }
                 }
                 if (State.targetWPM !== oldWPM) {
                     UI.renderHUD(); // Render again to show new target
@@ -2493,7 +2641,7 @@ const App = {
         // Allow left/right arrows to switch modes if we haven't started typing
         if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && State.userInput.length === 0 && !State.isResultScreen && !State.isComplete) {
             e.preventDefault();
-            const modes = ["daily", "trials", "survival", "marathon"];
+            const modes = ["daily", "trials", "survival", "marathon", "practice"];
             const currentIndex = modes.indexOf(State.currentMode);
             if (currentIndex !== -1) {
                 let newIndex = e.key === "ArrowLeft" ? currentIndex - 1 : currentIndex + 1;
@@ -2543,8 +2691,7 @@ const App = {
         const newInput = Engine.validateKey(e.key);
         
         if (newInput === null) {
-            this.playAudioCue("playMiss");
-            UI.showFeedback("Miss", "error");
+            this.triggerFailure(null, "Miss");
             return;
         }
 
@@ -2730,7 +2877,7 @@ const App = {
                     UI.elements.feedback.textContent = "";
                     UI.elements.feedback.className = "";
                     UI.renderTyping();
-                }, 1000);
+                }, 500);
             }
         } else if (State.currentMode === "marathon") {
             this.playAudioCue("playFailure");
@@ -2742,7 +2889,7 @@ const App = {
                 UI.elements.feedback.textContent = "";
                 UI.elements.feedback.className = "";
                 UI.renderTyping();
-            }, 1000);
+            }, 500);
         } else {
             // Mastery Mode handles failures safely without Game Over
             this.playAudioCue("playFailure");
@@ -2753,7 +2900,7 @@ const App = {
                 UI.elements.feedback.textContent = "";
                 UI.elements.feedback.className = "";
                 UI.renderTyping();
-            }, 1000);
+            }, 500);
         }
     },
 
@@ -2769,7 +2916,7 @@ const App = {
         const wpm = this.computeFinalWPM(durationMs);
         const finalWPM = Math.round(wpm);
         
-        if (State.currentMode === "survival") {
+        if (State.currentMode === "survival" || State.currentMode === "practice") {
             const minTarget = State.targetWPM - State.successWindow;
             const maxTarget = State.targetWPM + State.successWindow;
             const isExactTarget = finalWPM === State.targetWPM;
@@ -2777,12 +2924,13 @@ const App = {
 
             if (isExactTarget && hasConsistentPace) {
                 State.lastResult = "SUCCESS";
-                State.library[State.word] = { datePerfected: Date.now(), bestWPM: finalWPM };
-                State.saveLibrary();
-                State.perfectsScored++;
-
-                // Award a heart for perfect collection in Survival (endless)
+                
                 if (State.currentMode === "survival") {
+                    State.library[State.word] = { datePerfected: Date.now(), bestWPM: finalWPM };
+                    State.saveLibrary();
+                    State.perfectsScored++;
+
+                    // Award a heart for perfect collection in Survival (endless)
                     State.hearts = (typeof State.hearts === 'number') ? State.hearts + 1 : 1;
                     
                     // UI Juice: Perfect collection & Heart gain
@@ -2795,7 +2943,7 @@ const App = {
                 }
                 
                 this.playAudioCue("playPerfect");
-                UI.showFeedback(`PERFECT! ${finalWPM} WPM (Collected) +1 Heart`, "perfect");
+                UI.showFeedback(State.currentMode === "survival" ? `PERFECT! ${finalWPM} WPM (Collected) +1 Heart` : `PERFECT! ${finalWPM} WPM`, "perfect");
                 UI.updatePaceFeedback(1);
                 State.timeoutId = setTimeout(() => this.startNewRoom(false), 1000);
             } else if (finalWPM >= minTarget && finalWPM <= maxTarget) {
