@@ -13,6 +13,9 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - **Immediate Miss Penalty:** Updated the core typing mechanic so that typing an incorrect letter instantly triggers a failure (acting as a "Miss" and immediately resetting the word), matching the punishment for falling outside the WPM window.
 
+### Fixed
+- **Practice Mode Skip:** Fixed an issue where the Spacebar "Skip" function did not properly generate a new word in Practice mode. It now properly triggers a failure, resets the current progress (including the "Cleared" counter), and generates a new word.
+
 ## [v0.9.25] - 2026-05-10
 ### Fixed
 - **LexDex Access on Game Over:** Fixed a bug where pressing the `TAB` key was incorrectly blocked during Marathon and Survival Game Over screens.
