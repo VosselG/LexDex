@@ -843,7 +843,20 @@ const UI = {
         enlargedOverlay: document.getElementById("enlarged-card-overlay"),
         enlargedContainer: document.getElementById("enlarged-card-container"),
         loadingScreen: document.getElementById("loading-screen"),
-        header: document.getElementById("header")
+        header: document.getElementById("header"),
+        utilityControls: document.getElementById("utility-controls"),
+        footerLeft: document.getElementById("footer-left"),
+        footerRight: document.getElementById("footer-right")
+    },
+
+    hidePeripheralUI() {
+        const els = [this.elements.header, this.elements.utilityControls, this.elements.footerLeft, this.elements.footerRight];
+        els.forEach(el => { if (el) el.classList.add("ui-hidden"); });
+    },
+
+    showPeripheralUI() {
+        const els = [this.elements.header, this.elements.utilityControls, this.elements.footerLeft, this.elements.footerRight];
+        els.forEach(el => { if (el) el.classList.remove("ui-hidden"); });
     },
 
     showLoading(isLoading) {
@@ -2331,6 +2344,7 @@ const App = {
             
             // 4. Attach listeners ONLY after loading
             window.addEventListener("keydown", (e) => this.handleInput(e));
+            window.addEventListener("mousemove", () => UI.showPeripheralUI());
             
             const navBtns = document.querySelectorAll(".nav-btn");
             navBtns.forEach(btn => {
@@ -2492,6 +2506,7 @@ const App = {
 
     setMode(modeName) {
         const normalizedMode = this.normalizeMode(modeName) || "survival";
+        UI.showPeripheralUI();
 
         if (State.timeoutId) {
             clearTimeout(State.timeoutId);
@@ -2719,6 +2734,10 @@ const App = {
 
         // Ignore regular typing if on result screen or done
         if (State.isResultScreen || State.isComplete) return;
+
+        if (e.key.length === 1) {
+            UI.hidePeripheralUI();
+        }
 
         const newInput = Engine.validateKey(e.key);
         
