@@ -27,7 +27,7 @@ const Config = {
 
 // 2. State Management
 const State = {
-    currentMode: "survival",
+    currentMode: "daily",
     timeoutId: null,
     masteryLevel: 1,
 
