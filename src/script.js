@@ -2483,8 +2483,11 @@ const App = {
             }
 
             let initialMode = this.getModeFromUrl();
+            let shouldWriteInitialModeToUrl = true;
+
             if (!initialMode) {
-                // Default to daily, unless it's already completed today
+                // Default to daily, unless today's daily is already completed.
+                // Keep clean /lexdex URL when daily is available.
                 let dailyCompleted = false;
                 const saved = localStorage.getItem("lexdex_daily_state");
                 const todayString = new Date().toLocaleDateString('en-CA');
@@ -2496,10 +2499,20 @@ const App = {
                         }
                     } catch(e) {}
                 }
-                initialMode = dailyCompleted ? "survival" : "daily";
+
+                if (dailyCompleted) {
+                    initialMode = "trials";
+                    shouldWriteInitialModeToUrl = true;
+                } else {
+                    initialMode = "daily";
+                    shouldWriteInitialModeToUrl = false;
+                }
             }
+
             this.setMode(initialMode);
-            this.setUrlModeParam(initialMode);
+            if (shouldWriteInitialModeToUrl) {
+                this.setUrlModeParam(initialMode);
+            }
             UI.showStartGate();
         }, 800);
     },
