@@ -1,0 +1,30 @@
+DIRECTION FOR WEBPAGE AGENT:
+- Tone: Confident, concise, forward-thinking.
+- Audience: UX/Product Design Recruiters (skimming in under 2 minutes).
+- Visual Style: Sleek, high-contrast, structured with easily scannable sections. No fluff.
+
+---
+
+### 1. Context
+LexDex is a speed-typing game with a built-in collection mechanic. Players type words against dynamic WPM (Words Per Minute) targets across different modes, building a persistent library of "word cards" based on their performance.
+
+### 2. The Problem
+Most typing games prioritize raw speed over precision and rhythm, making them feel like flat sprints rather than nuanced challenges. This singular focus on speed limits long-term player motivation, as there is no meaningful reward structure for accuracy or consistency. 
+
+### 3. The Solution
+I designed a dual-axis reward system that transforms typing mechanics into a gamified collection loop:
+* **Rarity via Word Length:** A word's length dictates its card rarity (e.g., 2-3 letters = Common, 10+ letters = Legendary), directly tying the intrinsic difficulty of typing long strings to the extrinsic value of the reward.
+* **Condition via Precision:** Hitting a target WPM isn't enough; players must maintain a consistent typing cadence across a 5-level "Trials" mode to earn a "Perfect" clear. 
+* **Meaningful Acquisition:** The player's error rate and precision directly dictate the collected card's Condition (from "Poor" up to "Mint Condition"). 
+* **The Result:** The system made each word feel less "empty" and more inherently valuable. Rather than just typing to survive, players genuinely tried to "catch" the words. As an anecdotal proof of concept, my 16-year-old brother played for hours and actively messaged me screenshots over the span of 3 days, showing off the extremely rare cards he caught and the "Mint" conditions he achieved.
+
+### 4. Design Thinking
+* **Proactive Gamification:** I anticipated that raw typing metrics would quickly cause player fatigue, so I applied the concept of **Variable Rewards** and **Meaningful Progression** to sustain engagement.
+* **Recognition Over Recall:** The persistent "LexDex" library interface allows users to easily track their progress visually, relying on recognizable card states (undiscovered vs. collected) rather than abstract scores.
+* **Next Steps:** If I had resources for live user testing, I would measure the drop-off rate between Trials level 3 and 5 to determine if the cadence consistency threshold is too punishing for casual players.
+
+---
+
+### [TO-DO CHECKLIST FOR PORTFOLIO CREATOR]
+[x] Fill in: The specific gameplay feel shift in "The Result" bullet point (Section 3).
+[ ] Fill in: Any specific visuals, card mockups, or screenshots to attach to Section 3 to show Rarity and Condition.
