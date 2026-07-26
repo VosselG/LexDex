@@ -1,0 +1,79 @@
+OVERVIEW
+- LexDex is a speed-typing game with a built-in collection mechanic. Players type words against dynamic WPM targets across different modes, building a persistent library of word cards based on their performance.
+---
+DESIGN THESIS
+- The game transforms the mechanical act of typing into a high-stakes, roguelike collection journey. It prioritizes precision and rhythm over raw speed, giving each word a sense of inherent value. The goal is to provide meaningful acquisition through dual-axis rewards: word length dictating rarity, and typing precision dictating condition.
+---
+CORE GAMEPLAY LOOP
+- The session begins as soon as the first character is typed
+- Players are presented with a target word and must type it one character at a time
+- Accuracy First: Only correct characters are accepted
+- Penalty: If an incorrect character is typed, the word shakes, the cursor turns red briefly, an error sound plays, and the character does not advance
+- Success Window: Players must hit a specific target WPM within a specific success window
+  - The WPM is calculated as characters divided by 5, over time in minutes
+  - The time is measured from the first correct keydown to the final correct keydown
+- Visual Pace Feedback: The target word's text shadow and color dynamically shift based on how close the player is to the target WPM, glowing as they get closer
+- Completion Feedback:
+  - SUCCESS: The word is cleared
+  - PERFECT: The word is cleared and collected into the library
+  - FAILED OR GAME OVER: The player missed the target window
+---
+PROGRESSION AND MODES
+- Mode 1 Survival
+  - Players begin in Room 1 with 3 hearts
+  - Permadeath: Reaching 0 hearts ends the run
+  - The Target WPM starts at 20 WPM and scales up randomly by 1 to 3 WPM for each room cleared
+  - The success window starts at 10 WPM and dynamically widens by 2 for every 20 WPM the target goes over 120 WPM
+  - Players can use a skip button (Spacebar), which consumes 1 heart
+- Mode 2 Trials
+  - Each word has a 5-level progression system (Mastery Levels 1 through 5)
+  - Target WPM increases with each Mastery Level:
+    - Level 1: 20-40 WPM
+    - Level 2: 40-60 WPM
+    - Level 3: 60-80 WPM
+    - Level 4: 80-100 WPM
+    - Level 5: 100-120 WPM
+  - Players are given up to 5 skips that can be used via the Spacebar
+  - The game tracks the number of first-try successes to determine the condition of the collected card
+- Mode 3 Marathon
+  - A timed mode where clearing words adds time to the remaining clock based on how long the word is
+  - Target WPM increases by 1 per word
+  - The success window scales identically to Survival mode
+  - Permadeath without hearts; the run ends when time runs out or the target window is missed
+- Mode 4 Daily
+  - Similar to Trials mode but seeded globally once per day
+  - Players must clear a 5-level progression of a specific daily word
+  - Skips are disabled in this mode
+- Mode 5 Practice
+  - Players can manually drag UI elements to set their own Target WPM and Success Window
+---
+REWARD SYSTEM AND CARD COLLECTION
+- Words are collected and added to the persistent LexDex library only when the player achieves a Perfect hit
+- Card Rarity: Dictated by the length of the word
+  - Common: 1 to 3 letters
+  - Uncommon: 4 to 5 letters
+  - Rare: 6 to 7 letters
+  - Epic: 8 to 9 letters
+  - Legendary: 10 or more letters
+- Card Condition: Represents precision and consistency, ranging from Poor, Worn, Good, Excellent, Near Mint, to Mint
+  - In Trials Mode: Condition is determined by the number of first-try successes (0 to 5)
+  - In Survival and Marathon Mode: Condition is derived from the highest WPM achieved (20 WPM equals Poor, up to 100 plus WPM equals Mint)
+  - ambiguous — visual condition styling for physical card integrity is listed in to-do notes but its exact implementation status could not be fully verified
+---
+VISUAL AESTHETICS AND HUD
+- Color Palette: Absolute Black background, Muted Grey for target words, Pure White for correctly typed characters, and Sharp Red for errors
+- Typography: Clean, modern Monospace font to make typing rhythm feel predictable
+- HUD Elements:
+  - Target WPM and success range
+  - Heart counter (Survival only)
+  - Room/Level/Cleared counter depending on the mode
+  - Timer (Marathon only) which turns red (danger) when under 10 seconds
+  - Rarity label displayed dynamically above the word
+---
+UI INTERACTIONS
+- Result Screen: Appears after clearing or failing a run, showing WPM, status, and mode-specific stats (Rooms Reached, Words Cleared, Time Survived)
+- Share Button: Allows players to copy their run results and a direct link to the game mode
+- 3D Card Tilt (Enlarged): Hovering or dragging an enlarged library card applies a dynamic 3D tilt effect calculated via mouse positioning and inertia during drags
+- Card Scramble: Words on cards rapidly scramble into cryptic letters temporarily during specific interactions
+- Audio Engine: Procedural audio providing unique, consistent frequencies for each specific letter, creating a melody per word, alongside sound effects for misses, fails, and perfect hits
+---
