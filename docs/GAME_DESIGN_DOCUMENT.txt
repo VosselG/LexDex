@@ -11,8 +11,8 @@ CORE GAMEPLAY LOOP
 - Penalty: If an incorrect character is typed, the word shakes, the cursor turns red briefly, an error sound plays, and the character does not advance
 - Success Window: Players must hit a specific target WPM within a specific success window
   - The WPM is calculated as characters divided by 5, over time in minutes
-  - The time is measured from the first correct keydown to the final correct keydown, but words 3 letters or shorter calculate WPM using the average cadence between keystrokes
-- Visual Pace Feedback: The target word's text shadow and color dynamically shift based on how close the player is to the target WPM, glowing as they get closer
+  - The time is measured from the first correct keydown to the final correct keydown, but words 3 letters or shorter calculate WPM using the average cadence between keystrokes (except 1-letter words, which fall back to time-based calculation since they have zero keystroke intervals)
+- Visual Pace Feedback: The target word's text shadow and color dynamically shift based on how close the player is to the target WPM, smoothly transitioning from white to gold and glowing as they get closer
 - Completion Feedback:
   - SUCCESS: The word is cleared
   - PERFECT: The word is cleared and collected into the library; requires the final WPM to exactly match the target WPM and a highly consistent typing cadence (no keystroke interval deviating by more than 25% of the average pace plus a 50ms buffer)
@@ -50,20 +50,21 @@ PROGRESSION AND MODES
   - Players must clear a 5-level progression of a specific daily word
   - Skips are disabled in this mode
 - Mode 5 Practice
-  - Players can manually drag UI elements to set their own Target WPM and Success Window
+  - Players can manually drag UI elements to set their own Target WPM (clamped between 10 and 200 WPM) and Success Window (clamped between 1 and 50 WPM)
+  - Double-clicking these elements resets them to their default values (20 WPM and 5 window)
 ---
 REWARD SYSTEM AND CARD COLLECTION
 - The persistent LexDex library displays all possible words; words are revealed and collected by achieving a Perfect hit in Survival, Marathon, or Practice modes, or by clearing Mastery Level 5 in Trials or Daily modes, while uncollected words appear as undiscovered cards
 - Card Rarity: Dictated by the length of the word
-  - Common: 1 to 3 letters
-  - Uncommon: 4 to 5 letters
-  - Rare: 6 to 7 letters
-  - Epic: 8 to 9 letters
-  - Legendary: 10 or more letters
+  - Common (1 star): 1 to 3 letters
+  - Uncommon (2 stars): 4 to 5 letters
+  - Rare (3 stars): 6 to 7 letters
+  - Epic (4 stars): 8 to 9 letters
+  - Legendary (5 stars): 10 or more letters
 - Card Condition: Represents precision and consistency, ranging from Poor, Worn, Good, Excellent, Near Mint, to Mint
   - In Trials Mode: Condition is determined by the number of first-try successes (0 to 5)
-  - In Survival and Marathon Mode: Condition is derived from the highest WPM achieved (20 WPM equals Poor, up to 100 plus WPM equals Mint)
-  - Visual condition styling for physical card integrity is implemented via condition-specific CSS classes
+  - In Survival and Marathon Mode: Condition is derived from the highest WPM achieved (under 20 is Poor, 20-39 is Worn, 40-59 is Good, 60-79 is Excellent, 80-99 is Near Mint, and 100+ is Mint)
+  - Visual condition styling for physical card integrity is implemented via condition-specific CSS classes (undiscovered cards default to the "Good" visual styling)
 ---
 VISUAL AESTHETICS AND HUD
 - Color Palette: Absolute Black background, Muted Grey for target words, Pure White for correctly typed characters, and Sharp Red for errors
@@ -81,5 +82,5 @@ UI INTERACTIONS
 - 3D Card Tilt (Enlarged): Hovering or dragging an enlarged library card applies a dynamic 3D tilt effect calculated via mouse positioning and inertia during drags
 - Card Scramble: Words on undiscovered cards rapidly scramble into cryptic letters temporarily when hovered over
 - Audio Engine: Synthesized audio engine using predefined waveforms, envelopes, and fixed tones for typing, misses, fails, successes, and perfect hits
-- Library Sorting: Players can sort the library alphabetically, by most recent, by rarity, or by condition, with ascending or descending directions; sorting by recent or condition forces discovered cards to the top
+- Library Sorting: Players can sort the library alphabetically, by most recent, by rarity, or by condition, with ascending or descending directions; sorting by recent or condition forces discovered cards to the top, regardless of whether the ascending or descending direction is currently active
 ---
