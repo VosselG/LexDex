@@ -133,4 +133,4 @@ Progress is stored in the browser's `localStorage`, one library per mode: `lexde
 
 ## License
 
-Released under the [MIT License](LICENSE). © Vossel
+© 2026 Vossel. All rights reserved. The source is viewable for reference only; it may not be copied, modified, or redistributed without written permission.
