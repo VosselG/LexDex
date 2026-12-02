@@ -1,173 +1,132 @@
 # LexDex
 
-LexDex is a speed-typing game with collectible word cards.
+A speed-typing game with collectible word cards. Hit exact WPM targets — rhythm over raw speed — to clear words and build a persistent library of cards, where **word length sets rarity** and **typing precision sets condition**.
 
-You type words against WPM targets, clear runs, and build a persistent card library across two modes:
+Play it at **[vossel.ca/lexdex](https://vossel.ca/lexdex/)**. Built with plain HTML, CSS, and JavaScript — no framework, no build step.
 
-- `Survival`: endless progression with hearts/permadeath
-- `Trials`: 5-level challenge ladder per word with condition upgrades
+## Contents
 
-## Highlights
+- [How to play](#how-to-play)
+- [Game modes](#game-modes)
+- [Results and fairness](#results-and-fairness)
+- [Cards: rarity and condition](#cards-rarity-and-condition)
+- [Controls](#controls)
+- [Run locally](#run-locally)
+- [Project structure](#project-structure)
+- [Save data](#save-data)
+- [Documentation](#documentation)
 
-- Two-mode gameplay (`Survival` and `Trials`)
-- Dynamic target WPM system
-- Perfect-hit collection gate
-- Persistent LexDex library via `localStorage`
-- Rarity system (1-5 stars) tied to word length
-- Procedural native audio cues (type, miss, fail, success, perfect)
-- Utility UI (help modal, sound toggle, click-to-begin gate)
-- Full alphabetical library grid with discovered/undiscovered states
+## How to play
 
-## How To Play
+1. Wait for `Loading Lexicon...`, then click **Click to begin** (this unlocks audio).
+2. Type the word shown. Only correct letters count — a wrong letter is an immediate miss.
+3. Finish inside the target WPM window. The word glows from white toward gold as your pace nears the target.
+4. Land the **exact** target pace with steady cadence for a **Perfect** and collect the card.
+5. Press `TAB` any time to browse your LexDex library.
 
-1. Wait for `Loading Lexicon...`
-2. Click `Click to begin`
-3. Type the shown word
-4. Hit target pace and clear the room/level
-5. Open LexDex (`TAB`) to view collection progress
+## Game modes
 
-## Modes
+Switch modes from the top nav or with the `←` / `→` arrow keys while idle. Deep-link a mode with `?mode=daily|trials|survival|marathon|practice`.
 
-## Survival
+| Mode | What it is | How cards are collected |
+| --- | --- | --- |
+| **Daily** | One globally shared word per day (seeded, no repeats until the whole dictionary has been used). Clear 5 levels. No skips. | Clear level 5. Only your first attempt of the day affects condition; afterwards it's free practice. |
+| **Trials** | Master one word across 5 rising WPM levels (20–40 up to 100–120). Up to 5 skips, regenerating 1 per 5 minutes; a skip resets the word to level 1. | Clear level 5. Condition comes from how many levels you cleared first try. |
+| **Survival** | Endless rooms, 3 hearts, permadeath. Target WPM climbs each room. Missing the target or skipping costs a heart; a Perfect earns one back. | Perfect hits. Condition comes from the WPM you captured the word at. |
+| **Marathon** | Beat the clock. Clearing a word adds time based on its length (more for first-try clears, less when you're already banking lots of time). Target rises 1 WPM per word; skipping costs 5 seconds per letter. | Perfect hits, condition from captured WPM. |
+| **Practice** | Set your own target (10–200 WPM) and window (±1–50) by dragging the HUD values up or down; double-click to reset. Progress and settings persist. | Perfect hits, condition from captured WPM. |
 
-- Endless room progression
-- Starts with 3 hearts
-- Target WPM scales as rooms increase
-- Perfect-only card collection
+## Results and fairness
 
-## Trials
+- **`PERFECT!` (Collected)** — exact target WPM *and* consistent cadence. The card is collected or upgraded.
+- **`Success! (Uneven Pace)`** — exact target WPM but uneven keystrokes. You pass, but earn no Perfect.
+- **`Success!`** — inside the window, but not exact.
+- **`Failed`** — `Too Slow`, `Too Fast`, `Stalled`, or a mistyped letter.
 
-- 5 levels per word with fixed WPM ranges
-- No heart/permadeath pressure
-- Level 5 clear can collect/upgrade a card
-- Tracks card condition quality based on first-try consistency
+To stop "type fast, wait, then finish" exploits, Survival can fail a word as `Stalled` when you idle near its end, and Perfects require a cadence-consistency check rather than just a final WPM. The stall threshold adapts to your recent cadence and the target pace. Tuning lives in `Config.antiExploit` in [`src/script.js`](src/script.js).
 
-## Result Types
+WPM is `(characters / 5) / minutes`, measured from the first to the last correct keystroke. Words of 3 letters or fewer use average keystroke cadence instead.
 
-LexDex now distinguishes these outcomes:
+## Cards: rarity and condition
 
-- `PERFECT! ... (Collected)`
-  - Exact target WPM hit
-  - Cadence consistency check passed
-  - Card is collected/upgraded
+**Rarity** is set by word length:
 
-- `Success! ... (Uneven Pace)`
-  - Exact target WPM hit
-  - Cadence consistency check failed
-  - You still pass, but do not get Perfect collect credit
+| Stars | Rarity | Letters |
+| --- | --- | --- |
+| ★ | Common | 1–3 |
+| ★★ | Uncommon | 4–5 |
+| ★★★ | Rare | 6–7 |
+| ★★★★ | Epic | 8–9 |
+| ★★★★★ | Legendary | 10+ |
 
-- `Success! ...`
-  - Within success range, but not exact target
+**Condition** runs Poor → Worn → Good → Excellent → Near Mint → Mint. In Trials and Daily it reflects first-try clears across the 5 levels. In Survival, Marathon, and Practice it reflects the highest WPM you captured the word at (under 20 WPM is Poor, 100+ is Mint).
 
-- `Failed` (`Too Slow` / `Too Fast` / `Stalled`)
-  - Out-of-range finish or anti-stall failure condition
-
-## Anti-Exploit / Fairness Rules
-
-To prevent "type fast, wait, then finish" abuse:
-
-- Near-end idle stalling in `Survival` can trigger `Stalled`
-- Perfects require cadence consistency, not only final WPM
-- Stall threshold is adaptive based on recent cadence and target pace
-
-Primary tuning lives in `Config.antiExploit` in:
-
-- `src/script.js`
-
-## Rarity System
-
-Rarity is derived from word length:
-
-- 1 star (2-3 letters): Common 
-- 2 stars (4-5 letters): Uncommon
-- 3 stars (6-7 letters): Rare
-- 4 stars (8-9 letters): Epic
-- 5 stars (10+ letters): Legendary
-
-Rarity affects:
-
-- HUD rarity label/color
-- Card visual gradients
-
-## Card Conditions (Trials)
-
-Trials card condition labels:
-
-- Poor
-- Worn
-- Good
-- Excellent
-- Near Mint
-- Mint Condition
-
-Condition quality is tied to first-try clears through the 5-level ladder.
-
-## LexDex Library
-
-- Open with `TAB`
-- Counter shows `Collected: X/Total`
-- Full alphabetical card list is always shown
-- Undiscovered cards appear as cryptic placeholders
-- Hovering undiscovered cards scrambles letters
-- Click outside / `ESC` / `TAB` closes modal
+**The LexDex library** shows every word alphabetically (or sorted by recent, rarity, or condition). Undiscovered cards are cryptic placeholders that scramble on hover; discovered cards can be enlarged and tilted in 3D.
 
 ## Controls
 
-- Type letters: gameplay input
-- `TAB`: open/close LexDex (when allowed)
-- `ESC`: close overlays/modals
-- `Enter` / `Space`: continue result screen
-- Top-right speaker icon: mute/unmute audio
-- Top-right help icon: open how-to modal
+| Input | Action |
+| --- | --- |
+| Letters | Type the word |
+| `Space` | Skip the current word (where the mode allows it) |
+| `TAB` | Open / close the LexDex library |
+| `ESC` | Close overlays |
+| `Enter` / `Space` | Continue from the result screen |
+| `←` / `→` | Switch mode (while idle) |
+| Speaker icon | Mute / unmute |
+| `?` icon | How-to modal |
 
-## Audio
+## Run locally
 
-Audio is native/procedural via Web Audio (`src/audio.js`).
+No tooling required.
 
-- Per-cue configurable envelopes and timing
-- Cues: `type`, `miss`, `failure`, `success`, `perfect`
-- Supports noise bursts (used for typing click texture)
-- First interaction uses click-to-begin gate for reliable audio unlock
+1. Open `index.html` in a browser, **or** serve the folder for a production-like setup:
 
-## Project Structure
+   ```powershell
+   python -m http.server 8000
+   ```
+
+   then visit `http://localhost:8000`.
+2. Click **Click to begin**.
+
+## Project structure
 
 ```text
 LexDex/
-├─ index.html
-├─ style.css
+├─ index.html              UI skeleton, modals, HUD
+├─ style.css               All styling, card visuals, animations
+├─ 404.html                Not-found page
+├─ _headers                Host cache/security headers
 ├─ src/
-│  ├─ script.js
-│  ├─ audio.js
-│  └─ data/
-│     └─ dictionary.js
+│  ├─ script.js            Game logic (Config / State / Engine / UI / App)
+│  ├─ audio.js             Procedural Web Audio engine
+│  ├─ data/dictionary.js   Word + definition database
+│  └─ assets/              Favicons and logos used by the site
+├─ branding/               Source brand art (PNG / JPG / SVG / .ai)
+├─ videos/                 Demo and promo clips
 ├─ docs/
-│  ├─ CHANGELOG.md
-│  └─ features_to_add.md
-└─ agentic-blueprints/
+│  ├─ CHANGELOG.md         Release history
+│  ├─ GAME_DESIGN_DOCUMENT.txt   Authoritative rules and mechanics
+│  ├─ features_to_add.md   Roadmap (finished / to do)
+│  ├─ functional_skeleton.txt    Code architecture and flow reference
+│  ├─ CaseStudy_LexDex.txt Portfolio case-study copy
+│  ├─ phase-protocol.md    Staged blueprint → build → polish workflow
+│  └─ archive/             Superseded docs and snapshots
+├─ agentic-blueprints/     Design + logic blueprints, one pair per feature
+├─ CLAUDE.md               Guidance for Claude Code
+└─ README.md
 ```
 
-## Run Locally
+## Save data
 
-No build tooling required.
+Progress is stored in the browser's `localStorage`, one library per mode: `lexdex_library_survival`, `lexdex_library_trials`, `lexdex_library_daily`, `lexdex_library_marathon`, `lexdex_library_practice`. Mode state, skips, sort preference, and sound mute are saved under other `lexdex_*` keys. Clearing site data resets your collection.
 
-1. Open `index.html` in a browser
-2. Click `Click to begin`
+## Documentation
 
-If preferred, serve the folder through a static server for a more production-like environment.
+- **Rules and mechanics:** [docs/GAME_DESIGN_DOCUMENT.txt](docs/GAME_DESIGN_DOCUMENT.txt)
+- **Release history:** [docs/CHANGELOG.md](docs/CHANGELOG.md)
+- **Roadmap:** [docs/features_to_add.md](docs/features_to_add.md)
+- **Code architecture:** [docs/functional_skeleton.txt](docs/functional_skeleton.txt)
+- **Contributing workflow:** [docs/phase-protocol.md](docs/phase-protocol.md)
 
-## Save Data
-
-LexDex stores progress in `localStorage`, mode-scoped:
-
-- `lexdex_library_endless`
-- `lexdex_library_mastery`
-
-## Roadmap
-
-Current roadmap status is tracked in:
-
-- `docs/features_to_add.md`
-
-Release history is tracked in:
-
-- `docs/CHANGELOG.md`
+© Vossel
