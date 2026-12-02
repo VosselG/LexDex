@@ -27,8 +27,8 @@ src/
   audio.js            Procedural Web Audio engine (IIFE, exposes `window.LexDexAudio`)
   data/dictionary.js  window.LEXDEX_DATABASE = [{ "w": word, "d": definition }, ...]
   assets/             Favicons and logos actually served by the site
-branding/             Source brand art (PNG/JPG/SVG/.ai) — not served, not referenced by code
-videos/               Demo/promo clips — not referenced by code
+production/branding/  Source brand art (PNG/JPG/SVG/.ai) — not served, not referenced by code
+production/videos/    Demo/promo clips — not referenced by code
 docs/                 Design docs, changelog, roadmap, workflow (see below)
 agentic-blueprints/   Historical design/logic blueprints, one pair per feature
 ```

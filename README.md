@@ -15,6 +15,7 @@ Play it at **[vossel.ca/lexdex](https://vossel.ca/lexdex/)**. Built with plain H
 - [Project structure](#project-structure)
 - [Save data](#save-data)
 - [Documentation](#documentation)
+- [License](#license)
 
 ## How to play
 
@@ -102,8 +103,9 @@ LexDex/
 │  ├─ audio.js             Procedural Web Audio engine
 │  ├─ data/dictionary.js   Word + definition database
 │  └─ assets/              Favicons and logos used by the site
-├─ branding/               Source brand art (PNG / JPG / SVG / .ai)
-├─ videos/                 Demo and promo clips
+├─ production/
+│  ├─ branding/            Source brand art (PNG / JPG / SVG / .ai)
+│  └─ videos/              Demo and promo clips
 ├─ docs/
 │  ├─ CHANGELOG.md         Release history
 │  ├─ GAME_DESIGN_DOCUMENT.txt   Authoritative rules and mechanics
@@ -129,4 +131,6 @@ Progress is stored in the browser's `localStorage`, one library per mode: `lexde
 - **Code architecture:** [docs/functional_skeleton.txt](docs/functional_skeleton.txt)
 - **Contributing workflow:** [docs/phase-protocol.md](docs/phase-protocol.md)
 
-© Vossel
+## License
+
+Released under the [MIT License](LICENSE). © Vossel
